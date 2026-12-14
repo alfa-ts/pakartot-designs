@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prenumeratos ir mokėjimai — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .panel-pad { padding: 20px 22px 0; }
+  .panel-pad .tabs { margin-bottom: 16px; }
+  .totals { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: -2px 0 14px; font-size: var(--text-small); color: var(--muted); }
+  .totals strong { color: var(--fg); font-variant-numeric: tabular-nums; }
+  .totals .text-danger strong, .totals .text-warn strong { color: inherit; }
+  .date-range { display: inline-flex; align-items: center; gap: 6px; }
+  .date-range .input { width: 150px; }
+  .date-range span { color: var(--muted-2); }
+  .renew-on { color: var(--fg); font-weight: 600; }
+</style>
+</head>
+<body data-page="subscriptions">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Aptarnavimas</div>
+        <h1>Prenumeratos ir mokėjimai</h1>
+        <p class="lede">Prenumeratų būsenos ir Paysera mokėjimai. Grąžinimai atliekami Paysera savitarnoje, čia tik pažymimi. Rankinis suteikimas, pratęsimas ir nutraukimas – naudotojo kortelėje.</p>
+      </div>
+    </header>
+
+    <div id="failed-callout"></div>
+
+    <section class="panel flush" aria-label="Prenumeratos ir mokėjimai">
+      <div class="panel-pad">
+        <div class="tabs" role="tablist" aria-label="Rodinys">
+          <button class="tab" role="tab" id="tab-subs" aria-controls="view-subs" type="button">Prenumeratos <span class="tab-count" id="count-subs"></span></button>
+          <button class="tab" role="tab" id="tab-pay" aria-controls="view-pay" type="button">Mokėjimai <span class="tab-count" id="count-pay"></span></button>
+        </div>
+      </div>
+
+      <!-- subscriptions -->
+      <div id="view-subs" role="tabpanel" aria-labelledby="tab-subs">
+        <div class="panel-pad">
+          <div class="toolbar">
+            <div class="input-group">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input class="input" id="sq" type="search" placeholder="El. paštas arba vardas" aria-label="Ieškoti prenumeratos pagal el. paštą" autocomplete="off" data-search-shortcut>
+            </div>
+            <label class="check" style="align-items:center"><input type="checkbox" id="renew-only"> Tik su automatiniu pratęsimu</label>
+            <span class="toolbar-spacer"></span>
+            <button class="btn btn-ghost btn-sm" type="button" id="sub-export"></button>
+          </div>
+          <div id="sub-chips" style="margin-bottom:14px"></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" aria-describedby="sub-count" id="sub-table">
+            <thead>
+              <tr>
+                <th scope="col" data-sort="name">Naudotojas</th>
+                <th scope="col">Būsena</th>
+                <th scope="col">Šaltinis</th>
+                <th scope="col" data-sort="until">Galioja iki</th>
+                <th scope="col" data-sort="next">Kitas nurašymas</th>
+                <th scope="col">Pratęsimas</th>
+              </tr>
+            </thead>
+            <tbody id="sub-rows"></tbody>
+          </table>
+          <div class="empty" id="sub-empty" hidden>
+            <strong>Prenumeratų nerasta</strong>
+            <span>Patikrinkite el. pašto rašybą arba išvalykite filtrus.</span>
+            <button class="btn btn-ghost btn-sm" type="button" id="sub-clear">Išvalyti filtrus</button>
+          </div>
+        </div>
+        <div class="table-foot"><span id="sub-count" aria-live="polite"></span><span>Iš viso aktyvių prenumeratų: <strong class="tabular" style="color:var(--fg)" id="active-total"></strong></span></div>
+      </div>
+
+      <!-- payments -->
+      <div id="view-pay" role="tabpanel" aria-labelledby="tab-pay" hidden>
+        <div class="panel-pad">
+          <div class="toolbar">
+            <div class="input-group">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input class="input" id="pq" type="search" placeholder="El. paštas arba Paysera nr." aria-label="Ieškoti mokėjimo" autocomplete="off" data-search-shortcut>
+            </div>
+            <select class="select" id="pstatus" aria-label="Mokėjimo būsena">
+              <option value="">Visos būsenos</option>
+              <option value="apmoketa">Apmokėta</option>
+              <option value="nepavyko">Nepavyko</option>
+              <option value="grazinta">Grąžinta</option>
+            </select>
+            <div class="date-range" role="group" aria-label="Laikotarpis">
+              <input class="input" type="date" id="pfrom" aria-label="Nuo">
+              <span aria-hidden="true">–</span>
+              <input class="input" type="date" id="pto" aria-label="Iki">
+            </div>
+            <span class="toolbar-spacer"></span>
+            <button class="btn btn-ghost btn-sm" type="button" id="pay-export"></button>
+          </div>
+          <div class="totals" id="pay-totals" aria-live="polite"></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="pay-table">
+            <thead>
+              <tr>
+                <th scope="col" data-sort="date" data-sort-first="desc">Data</th>
+                <th scope="col">Naudotojas</th>
+                <th scope="col">Tipas</th>
+                <th scope="col" class="num" data-sort="amount" data-sort-first="desc">Suma</th>
+                <th scope="col">Būsena</th>
+                <th scope="col">Paysera nr.</th>
+                <th scope="col" class="col-actions"><span class="sr-only">Veiksmai</span></th>
+              </tr>
+            </thead>
+            <tbody id="pay-rows"></tbody>
+          </table>
+          <div class="empty" id="pay-empty" hidden>
+            <strong>Mokėjimų nerasta</strong>
+            <span>Pakeiskite laikotarpį ar būsenos filtrą.</span>
+          </div>
+        </div>
+        <div class="table-foot"><span>Kortelės duomenys nesaugomi – rodomas tik Paysera mokėjimo numeris.</span></div>
+      </div>
+    </section>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Rodomi pavyzdiniai įrašai. Grąžinimai per Paysera API – 2 etapas (PL-20); kol kas administratorius grąžina Paysera savitarnoje ir pažymi čia. <span class="req-tag">AD-08</span> <span class="req-tag">PA-7</span></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- "mark refunded" is the shared Admin.refundDialog (admin-shell.js), same as on the user card -->
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+  const A = Admin;
+  const fold = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  document.getElementById("sub-export").innerHTML = `${A.icon("download")} Eksportuoti CSV`;
+  document.getElementById("pay-export").innerHTML = `${A.icon("download")} Eksportuoti CSV`;
+  document.getElementById("active-total").textContent = A.fmtInt(TOTALS.activeSubs);
+
+  /* ---------------- tabs ---------------- */
+  const tabs = { subs: document.getElementById("tab-subs"), pay: document.getElementById("tab-pay") };
+  let tab = "subs";
+  function showTab(key, focus) {
+    tab = key;
+    Object.entries(tabs).forEach(([k, t]) => {
+      const on = k === key;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(k === "subs" ? "view-subs" : "view-pay").hidden = !on;
+    });
+    if (focus) tabs[key].focus();
+    syncUrl();
+  }
+  tabs.subs.addEventListener("click", () => showTab("subs"));
+  tabs.pay.addEventListener("click", () => showTab("pay"));
+  document.querySelector('[role="tablist"]').addEventListener("keydown", e => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") showTab(tab === "subs" ? "pay" : "subs", true);
+  });
+
+  /* ---------------- subscriptions ---------------- */
+  /* every non-admin account that has or had a subscription */
+  const subUsers = () => USERS.filter(u => u.role !== "admin" && u.sub && u.sub.status !== "nera");
+  /* failed renewals first: they are the ones that need a person */
+  const STATUS_ORDER = ["nepavyko", "aktyvi", "kuponas", "rankine", "atsaukta", "pasibaigusi"];
+  const groupOf = st => SUB_GROUPS.find(g => g.statuses.includes(st));
+
+  /* filter state: a group (Aktyvios / Rizika / Baigėsi) and optionally one status inside it */
+  let subStatus = A.param("status") || "";
+  let subGroup = A.param("group") || (subStatus && groupOf(subStatus) ? groupOf(subStatus).key : "");
+  const sq = document.getElementById("sq");
+  const renewOnly = document.getElementById("renew-only");
+  sq.value = A.param("q") || "";
+  renewOnly.checked = A.param("renew") === "1";
+  const subSort = A.sortState("", "asc");
+
+  const inGroup = u => !subGroup || SUB_GROUPS.find(g => g.key === subGroup).statuses.includes(u.sub.status);
+  const baseMatch = u => {
+    const term = fold(sq.value.trim());
+    return (!renewOnly.checked || u.sub.autoRenew) && (!term || fold(u.email).includes(term) || fold(u.name).includes(term));
+  };
+
+  function renderSubChips() {
+    const base = subUsers().filter(baseMatch);
+    const chip = (attrs, label, n, on) => `<button type="button" class="chip" ${attrs} aria-pressed="${on}">${label} <span class="chip-count">${n}</span></button>`;
+    const g = SUB_GROUPS.find(x => x.key === subGroup);
+    document.getElementById("sub-chips").innerHTML = `
+      <div class="chip-row chips" role="group" aria-label="Būsenų grupė">
+        ${chip('data-group=""', "Visos", base.length, !subGroup)}
+        ${SUB_GROUPS.map(x => chip(`data-group="${x.key}"`, x.label, base.filter(u => x.statuses.includes(u.sub.status)).length, subGroup === x.key)).join("")}
+      </div>
+      ${g && g.statuses.length > 1 ? `
+      <div class="chip-row chips chips-sub" role="group" aria-label="Būsena grupėje ${g.label}">
+        ${chip('data-status=""', "Visos", base.filter(u => g.statuses.includes(u.sub.status)).length, !subStatus)}
+        ${STATUS_ORDER.filter(k => g.statuses.includes(k)).map(k => chip(`data-status="${k}"`, SUB_LABELS[k], base.filter(u => u.sub.status === k).length, subStatus === k)).join("")}
+      </div>` : ""}`;
+  }
+
+  function renderSubs() {
+    let list = subUsers()
+      .filter(u => baseMatch(u) && inGroup(u) && (!subStatus || u.sub.status === subStatus))
+      .sort((a, b) => STATUS_ORDER.indexOf(a.sub.status) - STATUS_ORDER.indexOf(b.sub.status) || (a.sub.until || "").localeCompare(b.sub.until || ""));
+    list = A.sortList(list, subSort, {
+      name: u => u.name,
+      until: u => u.sub.until,
+      next: u => (u.sub.status === "nepavyko" ? u.sub.retry : (u.sub.autoRenew || u.sub.source === "migracija") ? u.sub.nextCharge : null),
+    });
+
+    document.getElementById("sub-rows").innerHTML = list.map(u => {
+      const s = u.sub;
+      let next = '<span class="muted-2">Nebus</span>';
+      if (s.status === "nepavyko") next = `<span class="text-danger">Bandoma vėl ${A.date(s.retry)}</span>`;
+      else if (s.nextCharge && s.autoRenew) next = `<span class="tabular">${A.date(s.nextCharge)}</span>`;
+      else if (s.nextCharge && s.source === "migracija") next = `<span class="tabular">${A.date(s.nextCharge)}</span><span class="cell-sub">Laukiama kortelės</span>`;
+      return `
+      <tr class="is-clickable" data-href="user.html?id=${u.id}">
+        <td>
+          <div class="cell-person">
+            ${A.avatar(u)}
+            <div style="min-width:0">
+              <a class="cell-main" href="user.html?id=${u.id}">${A.esc(u.name)}</a>
+              <span class="cell-sub">${A.esc(u.email)}</span>
+            </div>
+          </div>
+        </td>
+        <td>${A.subBadge(u)}</td>
+        <td class="nowrap">${SUB_SOURCE[s.source] || "—"}${s.coupon ? `<span class="cell-sub mono">${s.coupon}</span>` : ""}${s.card ? `<span class="cell-sub">${A.esc(s.card)}</span>` : ""}</td>
+        <td class="tabular nowrap">${s.status === "pasibaigusi" ? `<span class="muted">Baigėsi ${A.date(s.until)}</span>` : A.date(s.until)}</td>
+        <td class="nowrap">${next}</td>
+        <td class="nowrap">${s.autoRenew ? '<span class="renew-on">Automatinis</span>' : '<span class="muted">Išjungtas</span>'}</td>
+      </tr>`;
+    }).join("");
+
+    document.getElementById("sub-empty").hidden = list.length > 0;
+    document.getElementById("sub-count").textContent = `Rasta: ${list.length}`;
+    document.getElementById("count-subs").textContent = subUsers().length;
+    renderSubChips();
+    renderFailedCallout();
+    syncUrl();
+  }
+
+  function renderFailedCallout() {
+    const failed = subUsers().filter(u => u.sub.status === "nepavyko");
+    document.getElementById("failed-callout").innerHTML = failed.length ? `
+      <div class="callout callout-danger">${A.icon("alert")}<div>
+        <strong>${A.plural(failed.length, ["automatinis nurašymas nepavyko", "automatiniai nurašymai nepavyko", "automatinių nurašymų nepavyko"])}.</strong>
+        Sistema bandys dar kartą po 3 d. ir išsiųs naudotojui laišką. Jei nepavyks – prenumerata baigsis.
+        <div class="callout-actions"><button class="btn btn-secondary btn-sm" type="button" id="show-failed">Rodyti nepavykusius</button></div>
+      </div></div>` : "";
+    const b = document.getElementById("show-failed");
+    if (b) b.addEventListener("click", () => { showTab("subs"); subGroup = "rizika"; subStatus = "nepavyko"; renderSubs(); document.getElementById("sub-table").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  }
+
+  document.getElementById("sub-chips").addEventListener("click", e => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    if (c.dataset.group !== undefined) { subGroup = c.dataset.group; subStatus = ""; }
+    else subStatus = c.dataset.status;
+    renderSubs();
+    const again = document.querySelector(`#sub-chips .chip[data-${c.dataset.group !== undefined ? "group" : "status"}="${c.dataset.group !== undefined ? subGroup : subStatus}"]`);
+    if (again) again.focus();
+  });
+  [sq, renewOnly].forEach(el => el.addEventListener("input", renderSubs));
+  document.getElementById("sub-clear").addEventListener("click", () => { sq.value = ""; renewOnly.checked = false; subStatus = ""; subGroup = ""; renderSubs(); sq.focus(); });
+  document.getElementById("sub-rows").addEventListener("click", e => {
+    if (e.target.closest("a, button")) return;
+    const tr = e.target.closest("tr[data-href]"); if (tr) location.href = tr.dataset.href;
+  });
+  document.getElementById("sub-export").addEventListener("click", () => A.toast("CSV paruoštas: prenumeratos pagal dabartinius filtrus"));
+  A.sortable(document.getElementById("sub-table"), subSort, renderSubs);
+
+  /* ---------------- payments ---------------- */
+  const pq = document.getElementById("pq");
+  const pstatus = document.getElementById("pstatus");
+  const pfrom = document.getElementById("pfrom");
+  const pto = document.getElementById("pto");
+  pq.value = A.param("pq") || "";
+  pstatus.value = A.param("pstatus") || "";
+  pfrom.value = A.param("pfrom") || "";
+  pto.value = A.param("pto") || "";
+  const paySort = A.sortState("date", "desc", "psort");
+
+  function payFiltered() {
+    const term = fold(pq.value.trim());
+    const list = PAYMENTS.filter(p => {
+      const u = userById(p.userId);
+      return (!pstatus.value || p.status === pstatus.value) &&
+        (!pfrom.value || p.date.slice(0, 10) >= pfrom.value) &&
+        (!pto.value || p.date.slice(0, 10) <= pto.value) &&
+        (!term || fold(p.paysera).includes(term) || (u && (fold(u.email).includes(term) || fold(u.name).includes(term))));
+    });
+    return A.sortList(list, paySort, { date: p => p.date, amount: p => p.amount });
+  }
+
+  function renderTotals() {
+    const month = TODAY.slice(0, 7);
+    const inMonth = PAYMENTS.filter(p => p.date.startsWith(month));
+    const paid = inMonth.filter(p => p.status === "apmoketa");
+    const failed = inMonth.filter(p => p.status === "nepavyko");
+    const refunded = inMonth.filter(p => p.status === "grazinta");
+    const sum = paid.reduce((t, p) => t + p.amount, 0);
+    document.getElementById("pay-totals").innerHTML = `
+      <span>Gruodį apmokėta: <strong>${paid.length}</strong> · <strong>${A.money(sum)}</strong></span>
+      <span class="text-danger">Nepavyko: <strong>${failed.length}</strong></span>
+      <span class="text-warn">Grąžinta: <strong>${refunded.length}</strong></span>`;
+  }
+
+  function renderPay() {
+    const list = payFiltered();
+    document.getElementById("pay-rows").innerHTML = list.map(p => {
+      const u = userById(p.userId);
+      return `
+      <tr>
+        <td class="tabular nowrap">${A.dateTime(p.date)}</td>
+        <td>${u ? `<a class="cell-main" href="user.html?id=${u.id}">${A.esc(u.name)}</a><span class="cell-sub">${A.esc(u.email)}</span>` : "—"}</td>
+        <td>${PAYMENT_TYPES[p.type]}${p.error ? `<span class="cell-sub text-danger">${A.esc(p.error)}</span>` : ""}${p.refund ? `<span class="cell-sub">${A.refundNote(p)}</span>` : ""}</td>
+        <td class="num">${p.refund ? `<s class="muted-2">${A.money(p.amount)}</s>${p.refund.amount !== p.amount ? `<span class="cell-sub">grąžinta ${A.money(p.refund.amount)}</span>` : ""}` : A.money(p.amount)}</td>
+        <td>${A.paymentBadge(p.status)}</td>
+        <td class="mono nowrap">${p.paysera}${p.refund ? `<span class="cell-sub mono">${A.esc(p.refund.ref)}</span>` : ""}</td>
+        <td class="col-actions">${p.status === "apmoketa" ? `<button class="btn btn-quiet btn-sm" type="button" data-refund="${p.id}" id="refund-${p.id}" aria-label="Pažymėti grąžintu: ${p.paysera}">${A.icon("undo")} Pažymėti grąžintu</button>` : ""}</td>
+      </tr>`;
+    }).join("");
+    document.getElementById("pay-empty").hidden = list.length > 0;
+    document.getElementById("count-pay").textContent = PAYMENTS.length;
+    renderTotals();
+    syncUrl();
+  }
+
+  [pq, pstatus, pfrom, pto].forEach(el => el.addEventListener("input", renderPay));
+  document.getElementById("pay-export").addEventListener("click", () => A.toast(`CSV paruoštas: ${A.plural(payFiltered().length, ["mokėjimas", "mokėjimai", "mokėjimų"])}`));
+  A.sortable(document.getElementById("pay-table"), paySort, renderPay);
+
+  document.getElementById("pay-rows").addEventListener("click", e => {
+    const b = e.target.closest("[data-refund]"); if (!b) return;
+    const p = PAYMENTS.find(x => x.id === b.dataset.refund);
+    A.refundDialog(p, userById(p.userId), () => { renderPay(); renderSubs(); }, { showUser: true });
+  });
+
+  /* every filter and sort lives in the URL: reload or share keeps the view */
+  function syncUrl() {
+    A.setParams({
+      tab: tab === "pay" ? "mokejimai" : "", q: sq.value.trim(), group: subGroup, status: subStatus, renew: renewOnly.checked,
+      sort: A.sortParam(subSort), pq: pq.value.trim(), pstatus: pstatus.value, pfrom: pfrom.value, pto: pto.value,
+      psort: paySort.key === "date" && paySort.dir === "desc" ? "" : A.sortParam(paySort),
+    });
+  }
+
+  renderSubs();
+  renderPay();
+  showTab(A.param("tab") === "mokejimai" ? "pay" : "subs");
+</script>
+</body>
+</html>

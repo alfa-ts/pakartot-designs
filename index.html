@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pakartot.lt — darbinis prototipas / workshop maketai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css?v=52">
+</head>
+<body>
+<div class="launcher-wrap">
+
+  <div class="launcher-head">
+    <span class="brand-mark"><svg viewBox="11 -1 56 50" aria-hidden="true" fill="#696EFF"><path d="M63.1,0.3c-1.3,0-2.4,1.1-2.4,2.4v15.8c0,1.6-1.1,2.9-2.4,2.9c-1.2,0-2.3-1.1-2.4-2.6v-8.3c0-1.3-1.1-2.4-2.4-2.4c-1.3,0-2.4,1.1-2.4,2.4v17.1c0,1.6-1.1,2.9-2.4,2.9c-1.3,0-2.3-1.2-2.4-2.6v-8.9c0-1.3-1.1-2.4-2.4-2.4h0c-1.3,0-2.4,1.1-2.4,2.4v26c0,1.3,1.1,2.4,2.4,2.4h0c1.3,0,2.4-1.1,2.4-2.4v-7.5c0.1-1.5,1.2-2.6,2.4-2.6c1.3,0,2.4,1.3,2.4,3v2c0,1.3,1.1,2.4,2.4,2.4c1.3,0,2.4-1.1,2.4-2.4V28.3c0.2-1.5,1.2-2.6,2.4-2.6c1.3,0,2.4,1.3,2.4,3v16.3c0,1.3,1.1,2.4,2.4,2.4c1.3,0,2.4-1.1,2.4-2.4V2.7C65.5,1.4,64.4,0.3,63.1,0.3z"/><path d="M34,34.9c-1.3,0-2.4,1.1-2.4,2.4v7.6c0,1.3,1.1,2.4,2.4,2.4c1.3,0,2.4-1.1,2.4-2.4v-7.6C36.4,36,35.3,34.9,34,34.9z"/><path d="M34,24.7c-1.3,0-2.4,1.1-2.4,2.4v2.6c0,1.3,1.1,2.4,2.4,2.4c1.3,0,2.4-1.1,2.4-2.4v-2.6C36.4,25.8,35.3,24.7,34,24.7z"/><path d="M24.3,34.9L24.3,34.9c-1.3,0-2.4,1.1-2.4,2.4v7.6c0,1.3,1.1,2.4,2.4,2.4h0c1.3,0,2.4-1.1,2.4-2.4v-7.6C26.7,36,25.6,34.9,24.3,34.9z"/><circle cx="14.6" cy="44.9" r="2.4"/></svg></span>
+    <div class="eyebrow">Darbinis prototipas</div>
+    <h1>Maketai klientų dirbtuvėms</h1>
+    <p>Pagrindiniai ekranai: pradinis, paieška, atlikėjas, albumas, grotuvas, grojaraščiai, profilis, prenumerata. Mobile-first, naudojant AGATA 2025 vizualinio stiliaus knygos spalvas ir tipografiją. Kiekviename ekrane galite perjungti rolę (Lankytojas / Registruotas / Klausytojas / PRO), kad pamatytumėte prieigos taisykles.</p>
+  </div>
+
+  <div class="flow-group">
+    <h2 class="flow-label">Pagrindinis srautas</h2>
+    <div class="screen-grid">
+      <a class="screen-card" href="login.html">
+        <span class="num">01</span>
+        <h3>Prisijungimas</h3>
+        <p>El. paštas ir slaptažodis arba Google</p>
+      </a>
+      <a class="screen-card" href="register.html">
+        <span class="num">02</span>
+        <h3>Registracija</h3>
+        <p>Duomenys, gimimo data, sutikimai, el. pašto patvirtinimas</p>
+      </a>
+      <a class="screen-card" href="reset-password.html">
+        <span class="num">03</span>
+        <h3>Slaptažodžio atkūrimas</h3>
+        <p>Vienkartinė, 1 val. galiojanti nuoroda — užklausa ir naujo slaptažodžio nustatymas</p>
+      </a>
+      <a class="screen-card" href="home.html">
+        <span class="num">04</span>
+        <h3>Pradinis puslapis</h3>
+        <p>Vienintelis puslapis lankytojui · AGATA grojaraščiai · nauji albumai</p>
+      </a>
+      <a class="screen-card" href="search.html">
+        <span class="num">05</span>
+        <h3>Paieška</h3>
+        <p>Gyvi pasiūlymai, grupuoti sekcijomis</p>
+      </a>
+      <a class="screen-card" href="artist.html?id=baltasis-kiras">
+        <span class="num">06</span>
+        <h3>Atlikėjo puslapis</h3>
+        <p>Baltasis Kiras — diskografija, nariai, (i) kortelė; per narius toliau į jų grupes</p>
+      </a>
+      <a class="screen-card" href="album.html?id=ji-angelo">
+        <span class="num">07</span>
+        <h3>Albumo puslapis + grotuvas</h3>
+        <p>Takelių sąrašas, 18+ / neprieinamo įrašo būsenos, nuolatinis grotuvas, PRO atsisiuntimas</p>
+      </a>
+      <a class="screen-card" href="song.html?album=tekanciom-upem&amp;t=Akys">
+        <span class="num">07b</span>
+        <h3>Dainos puslapis</h3>
+        <p>Daina, atlikėjas ir grupės nariai (nuorodos), kiti albumo kūriniai</p>
+      </a>
+      <a class="screen-card" href="playlist.html?id=cukrus-ausims">
+        <span class="num">08</span>
+        <h3>AGATA grojaraštis</h3>
+        <p>„Cukrus ausims“ — kuruotas sąrašas, PRO atsisiuntimas</p>
+      </a>
+      <a class="screen-card" href="profile.html">
+        <span class="num">09</span>
+        <h3>Profilis / paskyra</h3>
+        <p>Prenumeratos būsenos, spalvos pasirinkimas, paskyra</p>
+      </a>
+      <a class="screen-card" href="library.html">
+        <span class="num">09b</span>
+        <h3>Mano biblioteka</h3>
+        <p>Mano grojaraščiai ir neseniai klausyti kūriniai</p>
+      </a>
+      <a class="screen-card" href="subscription.html">
+        <span class="num">10</span>
+        <h3>Prenumerata ir kuponas</h3>
+        <p>Pirkimas, automatinis pratęsimas, kupono įvedimas</p>
+      </a>
+    </div>
+  </div>
+
+  <div class="scope-note">
+    <strong>Apimtis šiam etapui:</strong> maketuoti tik MVP-kritiniai ekranai pagal „Pakartot_funkciniai_reikalavimai_v4.xlsx“. Administravimo modulis, paieškos filtrai, grojimo eilė/maišymas, klausymo istorija ir kiti 2 etapo punktai čia sąmoningai nepateikti — jie bus maketuojami po šių dirbtuvių, atsižvelgus į AGATA pastabas.
+  </div>
+
+</div>
+</body>
+</html>

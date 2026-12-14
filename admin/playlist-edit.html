@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grojaraščio redagavimas — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .edit-cols { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 1180px) { .edit-cols { grid-template-columns: minmax(0, 1fr) 400px; } }
+  .search-col { position: sticky; top: var(--gap); }
+  @media (max-width: 1179px) { .search-col { position: static; } }
+
+  .details { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 760px) { .details { grid-template-columns: 168px minmax(0, 1fr); } }
+  .cover-preview { width: 168px; height: 168px; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-3); box-shadow: var(--shadow-card); }
+  .cover-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .cover-preview .type-cover { padding: 14px; }
+  .cover-preview .type-cover span { font-size: 17px; }
+  .cover-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+  .cover-hint { color: var(--muted-2); font-size: var(--text-caption); line-height: 1.45; margin-top: 8px; max-width: 168px; }
+  .char-count { color: var(--muted-2); font-size: var(--text-caption); text-align: right; }
+
+  .toggle-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border); }
+  .toggle-row h3 { font-family: var(--font-head); font-weight: 700; font-size: var(--text-ui); }
+  .toggle-row p { color: var(--muted); font-size: var(--text-small); margin-top: 3px; }
+  .toggle-row:last-child { padding-bottom: 0; }
+
+  .track-no { width: 1%; color: var(--muted-2); font-variant-numeric: tabular-nums; text-align: right; padding-right: 0 !important; }
+  .data-table .t-title { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .data-table .t-title .cell-main { font-weight: 700; }
+  /* restricted = the rights holder switched listening off in mano.agata.lt.
+     Shown the way listeners see it: readable, play button greyed out. */
+  .play-mark { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); color: var(--muted-2); flex-shrink: 0; }
+  .play-mark svg { width: 10px; height: 10px; fill: currentColor; }
+  .play-mark.is-off { opacity: 0.45; }
+  .restricted-note { color: var(--muted-2); }
+  .id-line { display: block; color: var(--muted-2); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
+  abbr[title] { text-decoration: none; cursor: help; }
+  .cell-person .play-mark { margin-right: -2px; }
+  .reach { margin: 0 22px 14px; }
+  .move-btns { display: inline-flex; gap: 4px; }
+  .tracks-error { margin: 0 22px 14px; }
+  /* compact, so the sticky save bar never sits on top of it at 1440×900 */
+  .tracks-empty { flex-direction: row; justify-content: flex-start; align-items: center; text-align: left; gap: 12px; padding: 2px 22px 20px; }
+  .tracks-empty svg { width: 24px; height: 24px; flex-shrink: 0; }
+  .tracks-empty strong { font-size: var(--text-sm); display: block; }
+  .tracks-empty span { font-size: var(--text-xs); }
+
+  .result-list { display: flex; flex-direction: column; max-height: calc(100vh - 290px); overflow-y: auto; margin: 0 -8px; }
+  .result {
+    display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+    padding: 8px; border-radius: var(--radius-sm);
+  }
+  .result:hover { background: rgba(255, 255, 255, 0.04); }
+  .result-title { font-weight: 700; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .result-title span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result-sub { color: var(--muted-2); font-size: var(--text-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result-sub + .result-sub { font-size: var(--text-caption); }
+  .result .btn-added { color: var(--accent); }
+  .search-state { color: var(--muted); font-size: var(--text-small); padding: 14px 0 6px; }
+  .search-source { display: flex; align-items: flex-start; gap: 6px; color: var(--muted-2); font-size: var(--text-caption); margin-top: 8px; }
+  .search-source svg { width: 13px; height: 13px; flex-shrink: 0; margin-top: 2px; }
+
+  .action-bar {
+    position: sticky; bottom: var(--gap); z-index: 30;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    padding: 12px 16px 12px 22px;
+    border-radius: var(--radius-lg);
+    background: var(--chrome); backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-float);
+    border: 1px solid var(--border);
+  }
+  .dirty { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); font-size: var(--text-small); font-weight: 600; }
+  .dirty::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .saved-note { color: var(--muted-2); font-size: var(--text-small); }
+</style>
+</head>
+<body data-page="playlists">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div>
+        <nav class="crumbs" aria-label="Kelias"><a href="playlists.html">AGATA grojaraščiai</a><span aria-hidden="true">/</span><span id="crumb-current"></span></nav>
+        <h1 id="page-title"></h1>
+        <p class="lede" id="page-meta"></p>
+      </div>
+      <div class="page-actions" id="head-badges"></div>
+    </header>
+
+    <div id="origin"></div>
+
+    <div class="edit-cols">
+      <div class="stack">
+
+        <section class="panel" aria-labelledby="details-title">
+          <div class="panel-head"><h2 id="details-title">Informacija</h2></div>
+          <div class="details">
+            <div>
+              <div class="cover-preview" id="cover-preview"></div>
+              <div class="cover-actions">
+                <input type="file" id="cover-file" accept="image/jpeg,image/png" class="sr-only" aria-describedby="cover-hint cover-err" tabindex="-1">
+                <button class="btn btn-secondary btn-sm" type="button" id="cover-pick">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
+                  <span id="cover-pick-label">Įkelti viršelį</span>
+                </button>
+                <button class="btn btn-quiet btn-sm" type="button" id="cover-remove" hidden>Pašalinti viršelį</button>
+              </div>
+              <p class="cover-hint" id="cover-hint">Kvadratinis JPG arba PNG, ne mažesnis nei 1000 × 1000 px. Be viršelio rodomas tipografinis.</p>
+              <p class="field-error" id="cover-err" hidden style="max-width:168px;margin-top:6px"></p>
+            </div>
+
+            <div>
+              <div class="field">
+                <label for="f-title">Pavadinimas<span class="req" aria-hidden="true">*</span></label>
+                <input class="input" id="f-title" maxlength="80" required aria-describedby="f-title-err">
+                <span class="field-error" id="f-title-err" hidden>Įveskite grojaraščio pavadinimą.</span>
+              </div>
+              <div class="field">
+                <label for="f-desc">Aprašymas</label>
+                <textarea class="textarea" id="f-desc" rows="3" maxlength="300" aria-describedby="f-desc-count"></textarea>
+                <span class="char-count" id="f-desc-count" aria-live="off"></span>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:18px">
+            <div class="toggle-row">
+              <div>
+                <h3 id="cur-l">Kuruotas</h3>
+                <p id="cur-d">Ant viršelio svetainėje rodoma žyma „AGATA kuruotas“.</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="f-curated" aria-labelledby="cur-l" aria-describedby="cur-d"></label>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <h3 id="home-l">Rodyti pradiniame puslapyje</h3>
+                <p id="home-d">Rodoma tik paskelbus. Vietą eilėje nustatykite skiltyje <a class="link" href="homepage.html">Pradinis puslapis</a>.</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="f-home" aria-labelledby="home-l" aria-describedby="home-d"></label>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <h3 id="open-l">Gali klausytis visi</h3>
+                <p id="open-d">Klausytis gali ir neprisijungę lankytojai bei naudotojai be prenumeratos – pvz., renginiams ir žaidimams. Galima įjungti ir išjungti bet kada; įrašoma į audito žurnalą.</p>
+              </div>
+              <label class="switch"><input type="checkbox" id="f-open" aria-labelledby="open-l" aria-describedby="open-d"></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel flush" aria-labelledby="tracks-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="tracks-title">Kūriniai</h2>
+              <p class="panel-sub" id="tracks-sub"></p>
+            </div>
+          </div>
+          <div class="callout callout-danger tracks-error" id="tracks-err" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/></svg>
+            <div>Pridėkite bent vieną kūrinį – tuščio grojaraščio paskelbti negalima.</div>
+          </div>
+          <div id="tracks-reach"></div>
+          <div id="tracks-demo"></div>
+          <div class="table-wrap">
+            <table class="data-table" id="tracks-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="track-no">#</th>
+                  <th scope="col">Kūrinys</th>
+                  <th scope="col">Leidinys</th>
+                  <th scope="col" class="num">Trukmė</th>
+                  <th scope="col" class="col-actions"><span class="sr-only">Tvarka ir šalinimas</span></th>
+                </tr>
+              </thead>
+              <tbody id="track-rows"></tbody>
+            </table>
+            <div class="empty tracks-empty" id="tracks-empty" hidden>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M3 11h12M3 16h7"/><circle cx="17.5" cy="17" r="2.5"/><path d="M20 17V7l-2.5 1"/></svg>
+              <div><strong>Kūrinių dar nėra</strong>
+              <span>Raskite kūrinius paieškoje dešinėje ir spauskite „Pridėti“.</span></div>
+            </div>
+          </div>
+          <div class="table-foot" id="tracks-foot"></div>
+        </section>
+
+      </div>
+
+      <aside class="search-col" aria-labelledby="add-title">
+        <section class="panel">
+          <div class="panel-head" style="margin-bottom:12px">
+            <div>
+              <h2 id="add-title">Pridėti kūrinių</h2>
+              <p class="panel-sub">Kūrinio, atlikėjo ar albumo pavadinimas, AGATA ar Pakartot ID</p>
+            </div>
+          </div>
+          <div class="input-group">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" id="s-q" type="search" placeholder="Pvz., Kernagis, Dangaus akis" aria-label="Ieškoti kūrinių kataloge pagal pavadinimą, atlikėją, albumą ar ID" aria-describedby="s-source" autocomplete="off">
+          </div>
+          <p class="search-source" id="s-source">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+            Ieškoma pakartot.lt katalogo kopijoje, kurią pildo mano.agata.lt. Tas pats įrašas gali būti keliuose leidiniuose – pasirinkite, iš kurio leidinio rodyti (viršelis imamas iš jo).
+          </p>
+          <div class="search-state" id="s-state" aria-live="polite"></div>
+          <div class="result-list" id="s-results" role="list" aria-label="Paieškos rezultatai"></div>
+        </section>
+      </aside>
+    </div>
+
+    <div class="action-bar" role="region" aria-label="Išsaugojimas ir paskelbimas">
+      <span id="bar-status"></span>
+      <span id="bar-dirty" class="dirty" hidden>Yra neišsaugotų pakeitimų</span>
+      <span id="bar-saved" class="saved-note"></span>
+      <span class="toolbar-spacer"></span>
+      <a class="btn btn-quiet btn-sm" href="playlists.html">Grįžti į sąrašą</a>
+      <span id="bar-buttons" style="display:inline-flex;gap:8px;flex-wrap:wrap"></span>
+    </div>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Peržiūrėkite:
+        <a class="link" href="playlist-edit.html?id=cukrus-ausims">paskelbtas</a> ·
+        <a class="link" href="playlist-edit.html?id=naujoji-karta">su 18+ ir negrojamu kūriniu</a> ·
+        <a class="link" href="playlist-edit.html?id=zaidimai-vasara">klausyti gali visi</a> ·
+        <a class="link" href="playlist-edit.html?id=rytine-kava">kopija iš naudotojo grojaraščio</a> ·
+        <a class="link" href="playlist-edit.html?copy=up-lt-rokas">nauja kopija</a> ·
+        <a class="link" href="playlist-edit.html?id=kaledos-lietuviskai">juodraštis</a> ·
+        <a class="link" href="playlist-edit.html">naujas</a>.
+        Tvarka keičiama mygtukais; vilkimas, antras viršelio formatas ir peržiūros režimas – 2 etape. Viršelio įkėlimas prototipe tikrina tikrą failą.
+        <div style="margin-top:6px"><span class="req-tag">AD-04</span></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+  const A = Admin;
+  const fold = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const STATUS = { paskelbtas: "Paskelbtas", juodrastis: "Juodraštis" };
+
+  /* prototype data only: show the 18+ and "listening switched off" row states
+     on one real playlist, and give the stand-in playlists (track count but
+     no track list) a sample of real catalogue rows */
+  const demoInject = { "naujoji-karta": ["t12", "t31"] };
+  const DEMO_ROWS = 12;
+
+  const src = playlistById(A.param("id"));
+  /* ?copy=<user playlist>: a new AGATA draft made from a user's shared playlist */
+  const copySrc = !src ? userPlaylistById(A.param("copy")) : null;
+  const isNew = !src;
+  let tracks;
+  let sampled = false;
+  if (copySrc) tracks = [...copySrc.tracks];
+  else if (isNew) tracks = [];
+  else if (src.tracks.length) tracks = [...src.tracks, ...(demoInject[src.id] || [])];
+  else if (src.trackCount) {
+    const pool = CATALOG_TRACKS.filter(t => !t.restricted);
+    const off = ((src.tone || 1) * 5) % pool.length;
+    tracks = Array.from({ length: Math.min(src.trackCount, DEMO_ROWS) }, (_, i) => pool[(off + i) % pool.length].id);
+    sampled = true;
+  } else tracks = [];
+
+  const state = {
+    id: src ? src.id : null,
+    title: src ? src.title : copySrc ? copySrc.title : "",
+    desc: src ? src.desc : "",
+    cover: src ? src.cover : null,
+    tone: src ? src.tone || 1 : 2,
+    curated: src ? src.curated : true,
+    onHome: src ? src.onHome : false,
+    openToAll: src ? !!src.openToAll : false,
+    copiedFrom: src ? src.copiedFrom || null : copySrc ? { userPlaylist: copySrc.id, title: copySrc.title, owner: copySrc.owner, at: TODAY } : null,
+    status: src ? src.status : "juodrastis",
+    tracks,
+    updated: src ? src.updated : null,
+    updatedBy: src ? src.updatedBy : null,
+  };
+  const snap = () => JSON.stringify([state.title, state.desc, state.cover, state.curated, state.onHome, state.openToAll, state.tracks]);
+  let saved = snap();
+  let savedOpen = state.openToAll;
+  const isDirty = () => snap() !== saved;
+
+  /* ---------------- form wiring ---------------- */
+  const $ = id => document.getElementById(id);
+  const fTitle = $("f-title"), fDesc = $("f-desc"), fCur = $("f-curated"), fHome = $("f-home"), fOpen = $("f-open");
+  fTitle.value = state.title; fDesc.value = state.desc; fCur.checked = state.curated; fHome.checked = state.onHome; fOpen.checked = state.openToAll;
+
+  fTitle.addEventListener("input", () => {
+    state.title = fTitle.value;
+    if (fTitle.value.trim()) { fTitle.removeAttribute("aria-invalid"); $("f-title-err").hidden = true; }
+    renderHead(); renderCover(); renderBar();
+  });
+  fDesc.addEventListener("input", () => { state.desc = fDesc.value; renderDescCount(); renderBar(); });
+  fCur.addEventListener("change", () => { state.curated = fCur.checked; renderBar(); });
+  fHome.addEventListener("change", () => { state.onHome = fHome.checked; renderBar(); });
+  fOpen.addEventListener("change", () => { state.openToAll = fOpen.checked; renderReach(); renderBar(); });
+
+  function renderDescCount() { $("f-desc-count").textContent = `${fDesc.value.length} / 300`; }
+
+  /* ---------------- cover (one square format) ---------------- */
+  function renderCover() {
+    $("cover-preview").innerHTML = state.cover
+      ? `<img src="${state.cover}" alt="Grojaraščio viršelis">`
+      : `<span class="type-cover tone-${state.tone}" role="img" aria-label="Tipografinis viršelis"><span>${A.esc(state.title || "Naujas grojaraštis")}</span></span>`;
+    $("cover-remove").hidden = !state.cover;
+    $("cover-pick-label").textContent = state.cover ? "Keisti viršelį" : "Įkelti viršelį";
+  }
+  $("cover-pick").addEventListener("click", () => $("cover-file").click());
+  $("cover-remove").addEventListener("click", () => { state.cover = null; renderCover(); renderBar(); $("cover-pick").focus(); });
+  $("cover-file").addEventListener("change", e => {
+    const file = e.target.files[0];
+    const err = $("cover-err");
+    err.hidden = true;
+    if (!file) return;
+    const fail = msg => { err.textContent = msg; err.hidden = false; e.target.value = ""; $("cover-pick").focus(); };
+    if (!/^image\/(jpeg|png)$/.test(file.type)) return fail("Tinka tik JPG arba PNG failas.");
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        if (img.naturalWidth < 1000 || img.naturalHeight < 1000) return fail(`Per mažas: ${img.naturalWidth} × ${img.naturalHeight} px. Reikia bent 1000 × 1000 px.`);
+        if (Math.abs(img.naturalWidth - img.naturalHeight) / img.naturalWidth > 0.01) return fail(`Viršelis turi būti kvadratinis (dabar ${img.naturalWidth} × ${img.naturalHeight} px).`);
+        state.cover = reader.result; renderCover(); renderBar();
+        A.toast("Viršelis įkeltas");
+      };
+      img.onerror = () => fail("Nepavyko nuskaityti paveikslėlio.");
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  /* ---------------- head + action bar ---------------- */
+  const statusBadge = s => `<span class="badge badge-dot ${s === "paskelbtas" ? "badge-ok" : "badge-muted"}">${STATUS[s]}</span>`;
+
+  function renderHead() {
+    const t = state.title.trim() || (isNew && !state.id ? "Naujas grojaraštis" : "Be pavadinimo");
+    $("page-title").textContent = t;
+    $("crumb-current").textContent = state.id ? t : "Naujas";
+    document.title = `${t} — Pakartot.lt administravimas`;
+    $("page-meta").textContent = state.updated
+      ? `Paskutinį kartą keitė ${state.updatedBy}, ${A.dateTime(state.updated)}.`
+      : "Naujas juodraštis – dar neišsaugotas. Viešai nematomas, kol nepaskelbsite.";
+    $("head-badges").innerHTML = `${statusBadge(state.status)}${state.curated ? ' <span class="badge badge-klausytojas">Kuruotas</span>' : ""}${state.openToAll ? ' <span class="badge badge-ok">Gali klausytis visi</span>' : ""}`;
+  }
+
+  function renderOrigin() {
+    const c = state.copiedFrom;
+    if (!c) { $("origin").innerHTML = ""; return; }
+    const owner = userById(c.owner);
+    $("origin").innerHTML = `<div class="callout" style="margin-bottom:var(--gap)">${A.icon("copy")}<div>
+      <strong>Kopija iš naudotojo grojaraščio „${A.esc(c.title)}“</strong>
+      <br>Sukūrė <a class="link" href="user.html?id=${owner.id}">${A.esc(owner.name)}</a>, nukopijuota ${A.date(c.at)}. Tai atskiras AGATA grojaraštis – naudotojo vėlesni pakeitimai čia neatsiranda, o šie pakeitimai nepaliečia naudotojo grojaraščio.
+    </div></div>`;
+  }
+
+  function renderBar() {
+    $("bar-status").innerHTML = statusBadge(state.status);
+    $("bar-dirty").hidden = !isDirty();
+    $("bar-saved").textContent = !isDirty() && state.updated ? `Išsaugota ${A.dateTime(state.updated)}` : "";
+    const pub = state.status === "paskelbtas";
+    $("bar-buttons").innerHTML = pub
+      ? `<button class="btn btn-danger-ghost btn-sm" type="button" id="b-unpub">Grąžinti į juodraštį</button>
+         <button class="btn btn-primary btn-sm" type="button" id="b-save" ${isDirty() ? "" : "disabled"}>Išsaugoti pakeitimus</button>`
+      : `<button class="btn btn-secondary btn-sm" type="button" id="b-save" ${isDirty() || isNew && !state.id ? "" : "disabled"}>Išsaugoti juodraštį</button>
+         <button class="btn btn-primary btn-sm" type="button" id="b-pub">Paskelbti</button>`;
+    renderHead();
+  }
+
+  /* ---------------- tracks ---------------- */
+  const totalSecs = ids => ids.map(trackById).reduce((s, t) => { const [m, x] = t.dur.split(":"); return s + (+m) * 60 + (+x); }, 0);
+  const fmtDur = secs => { const h = Math.floor(secs / 3600), m = Math.floor(secs % 3600 / 60); return h ? `${h} val. ${m} min.` : `${m} min.`; };
+
+  /* the play button as listeners see it: greyed out when the rights holder
+     switched listening off. No reason is shown on the public site. */
+  const PLAY_OFF = "Klausytis negalima – teisių turėtojas mano.agata.lt išjungė klausymą. Kūrinys lieka matomas ir randamas paieškoje.";
+  const playMark = t => t.restricted
+    ? `<span class="play-mark is-off" title="${PLAY_OFF}" role="img" aria-label="${PLAY_OFF}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></span>`
+    : `<span class="play-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span>`;
+
+  /* who will not hear what – shown only when anyone may listen */
+  function reach() {
+    const ts = state.tracks.map(trackById);
+    return { off: ts.filter(t => t.restricted).length, adult: ts.filter(t => t.explicit && !t.restricted).length };
+  }
+  function reachText(r) {
+    const parts = [];
+    if (r.off) parts.push(r.off === 1
+      ? "1 kūrinio klausymą teisių turėtojas išjungė mano.agata.lt – jis rodomas, bet negrojamas"
+      : `${r.off} kūrinių klausymą teisių turėtojas išjungė mano.agata.lt – jie rodomi, bet negrojami`);
+    if (r.adult) parts.push(r.adult === 1
+      ? "1 kūrinys skirtas tik 18+ – neprisijungusiam lankytojui amžius nežinomas, todėl jam negrojamas"
+      : `${r.adult} kūrinių skirta tik 18+ – neprisijungusiam lankytojui amžius nežinomas, todėl jiems negrojami`);
+    return parts;
+  }
+  function renderReach() {
+    const r = reach(), parts = reachText(r);
+    $("tracks-reach").innerHTML = state.openToAll && parts.length ? `<div class="callout callout-warn reach">${A.icon("alert")}<div>
+      <strong>Ne visus kūrinius išgirs visi klausytojai</strong>
+      <br>${parts.join(".<br>")}.
+      <br><span class="muted-2">Jei grojaraštis skirtas renginiui, verta šiuos kūrinius pašalinti arba pakeisti.</span>
+    </div></div>` : "";
+  }
+
+  function renderTracks(focusSel) {
+    const n = state.tracks.length;
+    const restricted = state.tracks.filter(id => trackById(id).restricted).length;
+    $("track-rows").innerHTML = state.tracks.map((id, i) => {
+      const t = trackById(id);
+      return `
+      <tr>
+        <td class="track-no">${i + 1}</td>
+        <td>
+          <div class="cell-person">
+            ${playMark(t)}
+            <span class="cell-thumb">${t.cover ? `<img src="${t.cover}" alt="" width="40" height="40">` : `<span class="type-cover tone-${(i % 6) + 1}"><span></span></span>`}</span>
+            <div style="min-width:0">
+              <span class="t-title"><span class="cell-main">${A.esc(t.title)}</span>${t.explicit ? '<span class="badge badge-18" title="Jaunesniems nei 18 m. negrojama">18+</span>' : ""}</span>
+              <span class="cell-sub">${A.esc(t.artist)}${t.restricted ? ' · <span class="restricted-note">klausytis negalima</span>' : ""}</span>
+              <span class="id-line"><abbr title="mano.agata.lt ID">AGATA</abbr> ${A.esc(t.agataId)} · <abbr title="Pakartot ID">PKT</abbr> ${A.esc(t.pkId)}</span>
+            </div>
+          </div>
+        </td>
+        <td>${A.esc(t.album)}<span class="cell-sub tabular">${t.release} · ${t.year}</span></td>
+        <td class="num">${t.dur}</td>
+        <td class="col-actions">
+          <span class="move-btns">
+            <button class="btn-icon btn-sm" type="button" data-up="${i}" ${i === 0 ? "disabled" : ""} aria-label="Perkelti aukštyn: ${A.esc(t.title)}">${A.icon("up")}</button>
+            <button class="btn-icon btn-sm" type="button" data-down="${i}" ${i === n - 1 ? "disabled" : ""} aria-label="Perkelti žemyn: ${A.esc(t.title)}">${A.icon("down")}</button>
+            <button class="btn-icon btn-sm is-danger" type="button" data-remove="${i}" aria-label="Pašalinti: ${A.esc(t.title)}">${A.icon("trash")}</button>
+          </span>
+        </td>
+      </tr>`;
+    }).join("");
+    $("tracks-table").querySelector("thead").hidden = n === 0;
+    $("tracks-empty").hidden = n > 0;
+    $("tracks-sub").textContent = n
+      ? `${A.plural(n, ["kūrinys", "kūriniai", "kūrinių"])} · ${fmtDur(totalSecs(state.tracks))}${restricted ? ` · ${restricted} negrojam${restricted === 1 ? "as" : "i"}` : ""}`
+      : "Dar tuščias – kūrinius pridėsite paieškoje";
+    /* the arrows hint only makes sense once there are two tracks to reorder */
+    $("tracks-foot").innerHTML = n ? `<span>${n > 1 ? "Tvarka keičiama rodyklėmis. " : ""}Klausytojai mato šią tvarką.</span><span>Iš viso ${fmtDur(totalSecs(state.tracks))}</span>` : "";
+    $("tracks-foot").hidden = !n;
+    $("tracks-demo").innerHTML = sampled && src ? `<div class="proto-note" style="margin:0 22px 14px"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg><div><b>Prototipas.</b> Pavyzdinis grojaraštis – rodoma ${Math.min(src.trackCount, DEMO_ROWS)} iš ${src.trackCount} kūrinių.</div></div>` : "";
+    if (n) { $("tracks-err").hidden = true; }
+    renderReach();
+    if (focusSel) { const f = document.querySelector(focusSel); if (f && !f.disabled) f.focus(); else if (f) { const alt = f.parentElement.querySelector("button:not([disabled])"); alt && alt.focus(); } }
+    renderResults();
+    renderBar();
+  }
+
+  $("track-rows").addEventListener("click", e => {
+    const up = e.target.closest("[data-up]"), down = e.target.closest("[data-down]"), rm = e.target.closest("[data-remove]");
+    if (up) { const i = +up.dataset.up; [state.tracks[i - 1], state.tracks[i]] = [state.tracks[i], state.tracks[i - 1]]; renderTracks(`[data-up="${i - 1}"]`); announce(`Perkelta į ${i} vietą`); }
+    if (down) { const i = +down.dataset.down; [state.tracks[i + 1], state.tracks[i]] = [state.tracks[i], state.tracks[i + 1]]; renderTracks(`[data-down="${i + 1}"]`); announce(`Perkelta į ${i + 2} vietą`); }
+    if (rm) {
+      const i = +rm.dataset.remove; const t = trackById(state.tracks[i]);
+      state.tracks.splice(i, 1);
+      renderTracks(state.tracks.length ? `[data-remove="${Math.min(i, state.tracks.length - 1)}"]` : null);
+      if (!state.tracks.length) $("s-q").focus();
+      announce(`Pašalinta: ${t.title}`);
+    }
+  });
+
+  /* ---------------- catalogue search (pakartot's copy, filled by mano.agata.lt) ---------------- */
+  let searchTimer = null;
+  function announce(msg) { $("s-state").textContent = msg; }
+
+  function matches() {
+    const term = fold($("s-q").value.trim());
+    if (term.length < 2) return null;
+    return CATALOG_TRACKS.filter(t => fold(`${t.title} ${t.artist} ${t.album} ${t.agataId} ${t.pkId}`).includes(term));
+  }
+
+  function renderResults() {
+    const list = matches();
+    const box = $("s-results");
+    if (!list) { box.innerHTML = ""; if (!$("s-q").value.trim()) $("s-state").textContent = "Pradėkite rašyti – rezultatai rodomi nuo 2 simbolių."; return; }
+    if (!list.length) { box.innerHTML = ""; $("s-state").textContent = "Nieko nerasta. Patikrinkite rašybą – raidės be diakritikos tinka („zalia“ randa „Man žalia“)."; return; }
+    $("s-state").textContent = `Rasta: ${list.length}`;
+    box.innerHTML = list.map(t => {
+      const added = state.tracks.includes(t.id);
+      return `
+      <div class="result" role="listitem">
+        <span class="cell-thumb">${t.cover ? `<img src="${t.cover}" alt="" width="40" height="40">` : `<span class="type-cover tone-${(+t.id.slice(1) % 6) + 1}"><span></span></span>`}</span>
+        <div style="min-width:0">
+          <div class="result-title"><span>${A.esc(t.title)}</span>${t.explicit ? '<span class="badge badge-18">18+</span>' : ""}</div>
+          <div class="result-sub">${A.esc(t.artist)} · ${t.release}: ${A.esc(t.album)} · ${t.year} · ${t.dur}</div>
+          <div class="result-sub">${t.restricted ? `<span title="${PLAY_OFF}">Klausytis negalima</span> · ` : ""}<abbr title="mano.agata.lt ID">AGATA</abbr> ${A.esc(t.agataId)} · <abbr title="Pakartot ID">PKT</abbr> ${A.esc(t.pkId)}</div>
+        </div>
+        ${added
+            ? `<button class="btn btn-quiet btn-sm btn-added" type="button" disabled aria-label="Jau pridėta: ${A.esc(t.title)}">${A.icon("check")} Pridėta</button>`
+            : `<button class="btn btn-secondary btn-sm" type="button" data-add="${t.id}" aria-label="Pridėti: ${A.esc(t.title)} – ${A.esc(t.artist)}">${A.icon("plus")} Pridėti</button>`}
+      </div>`;
+    }).join("");
+  }
+
+  $("s-q").addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    if ($("s-q").value.trim().length >= 2) { $("s-state").textContent = "Ieškoma…"; $("s-results").setAttribute("aria-busy", "true"); }
+    searchTimer = setTimeout(() => { $("s-results").removeAttribute("aria-busy"); renderResults(); }, 250);
+  });
+  $("s-results").addEventListener("click", e => {
+    const b = e.target.closest("[data-add]"); if (!b) return;
+    const t = trackById(b.dataset.add);
+    state.tracks.push(t.id);
+    renderTracks();
+    $("s-state").textContent = `Pridėta: ${t.title} (${state.tracks.length} vieta)`;
+    const next = $("s-results").querySelector("[data-add]");
+    (next || $("s-q")).focus();
+  });
+
+  /* ---------------- save / publish ---------------- */
+  function validate(forPublish) {
+    let firstBad = null;
+    if (!state.title.trim()) {
+      fTitle.setAttribute("aria-invalid", "true"); $("f-title-err").hidden = false; firstBad = fTitle;
+    }
+    if (forPublish && !state.tracks.length) {
+      $("tracks-err").hidden = false; firstBad = firstBad || $("s-q");
+    }
+    if (firstBad) { firstBad.focus(); firstBad.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    return !firstBad;
+  }
+
+  function commit(newStatus) {
+    const now = A.nowStamp();
+    const wasNew = !state.id, prevStatus = state.status;
+    if (!state.id) {
+      state.id = fold(state.title).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "grojarastis";
+      history.replaceState(null, "", `playlist-edit.html?id=${state.id}`);
+    }
+    if (newStatus) state.status = newStatus;
+    state.updated = now; state.updatedBy = ADMIN.name;
+    saved = snap();
+    const action = newStatus === "paskelbtas" ? "Paskelbė grojaraštį" : newStatus === "juodrastis" && prevStatus === "paskelbtas" ? "Grąžino grojaraštį į juodraštį" : wasNew ? (state.copiedFrom ? "Sukūrė grojaraštį iš naudotojo grojaraščio" : "Sukūrė grojaraštį") : "Redagavo grojaraštį";
+    if (state.openToAll !== savedOpen) {
+      AUDIT.unshift({ time: now, admin: ADMIN.name, action: state.openToAll ? "Įjungė klausymą visiems" : "Išjungė klausymą visiems", object: "grojarastis", target: state.title, targetHref: `playlist-edit.html?id=${state.id}`, from: state.openToAll ? "Tik su prenumerata" : "Visiems", to: state.openToAll ? "Visiems" : "Tik su prenumerata", reason: null });
+      savedOpen = state.openToAll;
+    }
+    if (wasNew && state.copiedFrom) {
+      const up = userPlaylistById(state.copiedFrom.userPlaylist);
+      if (up) up.copiedTo = state.id;
+    }
+    AUDIT.unshift({ time: now, admin: ADMIN.name, action, object: "grojarastis", target: state.title, targetHref: `playlist-edit.html?id=${state.id}`, from: newStatus && newStatus !== prevStatus ? STATUS[prevStatus] : null, to: newStatus && newStatus !== prevStatus ? STATUS[newStatus] : `${A.plural(state.tracks.length, ["kūrinys", "kūriniai", "kūrinių"])}`, reason: wasNew && state.copiedFrom ? `Kopija iš „${state.copiedFrom.title}“ (${userById(state.copiedFrom.owner).email})` : null });
+    renderBar();
+  }
+
+  $("bar-buttons").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "b-save") {
+      if (!validate(false)) return;
+      const wasPub = state.status === "paskelbtas";
+      commit();
+      A.toast(wasPub ? "Pakeitimai išsaugoti – svetainėje matysis per 5 min." : "Juodraštis išsaugotas", { audit: true });
+    }
+    if (b.id === "b-pub") {
+      if (!validate(true)) return;
+      const n = state.tracks.length;
+      const off = state.tracks.filter(id => trackById(id).restricted).length;
+      const parts = state.openToAll ? reachText(reach()) : [];
+      A.confirmAction({
+        title: "Paskelbti grojaraštį?",
+        body: `<p>„${A.esc(state.title)}“ (${A.plural(n, ["kūrinys", "kūriniai", "kūrinių"])}) bus rodomas svetainės paieškoje per 5 min.${state.onHome ? " Pažymėtas rodyti pradiniame puslapyje – jis atsidurs eilės gale, tvarką galite keisti skiltyje „Pradinis puslapis“." : ""}</p>${state.openToAll ? "<p>Klausytis galės visi, ir neprisijungę lankytojai.</p>" : ""}${parts.length ? `<p class="text-warn">${parts.join(". ")}.</p>` : off ? `<p class="text-warn">${off === 1 ? "1 kūrinio klausymą teisių turėtojas išjungė – grojaraštyje jis bus matomas, bet negrojamas." : `${off} kūrinių klausymą teisių turėtojas išjungė – grojaraštyje jie bus matomi, bet negrojami.`}</p>` : ""}`,
+        confirmLabel: "Paskelbti",
+        onConfirm: () => { commit("paskelbtas"); A.toast(`„${state.title}“ paskelbtas`, { audit: true }); },
+      });
+    }
+    if (b.id === "b-unpub") {
+      A.confirmAction({
+        title: "Grąžinti į juodraštį?",
+        body: `<p>Grojaraštis dings iš svetainės paieškos${state.onHome ? " ir pradinio puslapio" : ""}, o dalijimosi nuorodos rodys „Grojaraštis nepasiekiamas“. Turinys išlieka.</p>${isDirty() ? "<p>Neišsaugoti pakeitimai bus išsaugoti juodraštyje.</p>" : ""}`,
+        reason: "optional", danger: true, confirmLabel: "Grąžinti į juodraštį",
+        onConfirm: () => { commit("juodrastis"); A.toast("Grąžinta į juodraštį", { audit: true }); },
+      });
+    }
+  });
+
+  window.addEventListener("beforeunload", e => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+  renderDescCount();
+  renderOrigin();
+  renderCover();
+  renderTracks();
+  renderResults();
+  if (isNew) fTitle.focus();
+</script>
+</body>
+</html>

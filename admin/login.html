@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prisijungimas — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .login-wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px 16px; }
+  .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .login-brand .brand-mark { width: 40px; height: 35px; color: var(--fg); }
+  .login-card {
+    position: relative; overflow: hidden;
+    width: 100%; max-width: 420px;
+    background: var(--gelme); border-radius: var(--radius-lg);
+    padding: 30px 28px 28px; box-shadow: var(--shadow-float);
+  }
+  .login-card > * { position: relative; }
+  .login-card h1 { font-size: var(--text-heading); margin: 6px 0 8px; }
+  .login-card .intro { color: var(--muted); margin-bottom: 22px; }
+  .login-card .btn-block { margin-top: 6px; height: 44px; }
+  .step[hidden] { display: none; }
+  .otp-input {
+    height: 56px; text-align: center; font-family: var(--font-mono);
+    font-size: 1.6rem; letter-spacing: 0.5em; padding-left: 0.5em;
+  }
+  .form-error {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 12px; margin-bottom: 16px; border-radius: var(--radius-sm);
+    background: var(--danger-tint); border: 1px solid rgba(236, 0, 191, 0.5);
+    color: var(--danger-fg); font-size: var(--text-small);
+  }
+  .form-error svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+  .login-foot { margin-top: 18px; text-align: center; font-size: var(--text-small); color: var(--muted-2); }
+  .login-foot button { background: none; border: 0; color: var(--accent); font-weight: 700; font-size: inherit; padding: 6px; }
+  .login-foot button:hover { text-decoration: underline; }
+  .who { margin-top: 14px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); margin-bottom: 18px; font-size: var(--text-small); }
+  .who strong { display: block; font-family: var(--font-head); }
+
+  .setup-steps { counter-reset: s; display: flex; flex-direction: column; gap: 16px; margin-bottom: 18px; }
+  .setup-steps li { counter-increment: s; display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: var(--text-small); color: var(--fg-dim); }
+  .setup-steps li::before {
+    content: counter(s); width: 24px; height: 24px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--surface-3); color: var(--accent); font-family: var(--font-head); font-weight: 700; font-size: var(--text-caption);
+  }
+  .qr-row { display: flex; gap: 16px; align-items: center; margin-top: 10px; }
+  .qr {
+    width: 132px; height: 132px; flex-shrink: 0; border-radius: 10px; padding: 10px; background: var(--tustuma);
+    display: grid; grid-template-columns: repeat(21, 1fr); gap: 0;
+  }
+  .qr i { display: block; aspect-ratio: 1; }
+  .qr i.on { background: #0c0c0e; }
+  .manual-key { font-family: var(--font-mono); font-size: var(--text-small); letter-spacing: 0.08em; color: var(--fg); word-break: break-all; }
+  .copy-btn { margin-top: 8px; }
+
+  .proto-switch { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .proto-switch .proto-note { width: 100%; }
+</style>
+</head>
+<body data-page="login">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+
+<main class="login-wrap" id="main" tabindex="-1">
+
+  <div class="login-brand">
+    <span class="brand-mark"><svg viewBox="11 -1 56 50" aria-hidden="true" fill="currentColor"><path d="M63.1,0.3c-1.3,0-2.4,1.1-2.4,2.4v15.8c0,1.6-1.1,2.9-2.4,2.9c-1.2,0-2.3-1.1-2.4-2.6v-8.3c0-1.3-1.1-2.4-2.4-2.4c-1.3,0-2.4,1.1-2.4,2.4v17.1c0,1.6-1.1,2.9-2.4,2.9c-1.3,0-2.3-1.2-2.4-2.6v-8.9c0-1.3-1.1-2.4-2.4-2.4h0c-1.3,0-2.4,1.1-2.4,2.4v26c0,1.3,1.1,2.4,2.4,2.4h0c1.3,0,2.4-1.1,2.4-2.4v-7.5c0.1-1.5,1.2-2.6,2.4-2.6c1.3,0,2.4,1.3,2.4,3v2c0,1.3,1.1,2.4,2.4,2.4c1.3,0,2.4-1.1,2.4-2.4V28.3c0.2-1.5,1.2-2.6,2.4-2.6c1.3,0,2.4,1.3,2.4,3v16.3c0,1.3,1.1,2.4,2.4,2.4c1.3,0,2.4-1.1,2.4-2.4V2.7C65.5,1.4,64.4,0.3,63.1,0.3z"/><path d="M34,34.9c-1.3,0-2.4,1.1-2.4,2.4v7.6c0,1.3,1.1,2.4,2.4,2.4c1.3,0,2.4-1.1,2.4-2.4v-7.6C36.4,36,35.3,34.9,34,34.9z"/><path d="M34,24.7c-1.3,0-2.4,1.1-2.4,2.4v2.6c0,1.3,1.1,2.4,2.4,2.4c1.3,0,2.4-1.1,2.4-2.4v-2.6C36.4,25.8,35.3,24.7,34,24.7z"/><path d="M24.3,34.9L24.3,34.9c-1.3,0-2.4,1.1-2.4,2.4v7.6c0,1.3,1.1,2.4,2.4,2.4h0c1.3,0,2.4-1.1,2.4-2.4v-7.6C26.7,36,25.6,34.9,24.3,34.9z"/><circle cx="14.6" cy="44.9" r="2.4"/></svg></span>
+    <span class="brand-text"><span class="brand-word">PAKARTOT.LT</span><span class="brand-sub">Administravimas</span></span>
+  </div>
+
+  <!-- step 1: email + password -->
+  <section class="login-card step" id="step-login" aria-labelledby="t-login">
+    <div class="eyebrow">Tik administratoriams</div>
+    <h1 id="t-login">Prisijungimas</h1>
+    <p class="intro">Prisijunkite AGATA administratoriaus paskyra. Po slaptažodžio paprašysime 2FA kodo.</p>
+    <form id="form-login" novalidate>
+      <div class="form-error" id="login-err" role="alert" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16" r="0.6" fill="currentColor" stroke="none"/></svg>
+        <span>Neteisingas el. paštas arba slaptažodis.</span>
+      </div>
+      <div class="field">
+        <label for="email">El. paštas</label>
+        <input class="input" id="email" type="email" autocomplete="username" value="ruta.jonaitiene@agata.lt" required>
+      </div>
+      <div class="field">
+        <label for="password">Slaptažodis</label>
+        <input class="input" id="password" type="password" autocomplete="current-password" value="••••••••••" required>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Tęsti</button>
+    </form>
+    <p class="login-foot">Pamiršote slaptažodį? Atkurkite jį <a class="link" href="../reset-password.html">svetainėje</a> – administratoriaus paskyra yra ta pati.</p>
+  </section>
+
+  <!-- step 2: TOTP code -->
+  <section class="login-card step" id="step-code" aria-labelledby="t-code" hidden>
+    <div class="eyebrow">Dviejų veiksnių patvirtinimas</div>
+    <h1 id="t-code">Įveskite 2FA kodą</h1>
+    <div class="who">
+      <span class="avatar avatar-tone-3" aria-hidden="true">RJ</span>
+      <div><strong>Rūta Jonaitienė</strong><span class="muted">ruta.jonaitiene@agata.lt</span></div>
+    </div>
+    <form id="form-code" novalidate>
+      <div class="field">
+        <label for="code">6 skaitmenų kodas iš autentifikavimo programėlės</label>
+        <input class="input otp-input" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-describedby="code-hint code-err">
+        <span class="field-error" id="code-err" role="alert" hidden></span>
+        <span class="field-hint" id="code-hint">Kodas keičiasi kas 30 s. Po 5 neteisingų bandymų prisijungimas užrakinamas 15 min.</span>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Prisijungti</button>
+    </form>
+    <p class="login-foot">Praradote telefoną? Kreipkitės į kitą administratorių – jis gali iš naujo nustatyti jūsų 2FA.<br><button type="button" data-goto="step-login">← Grįžti</button></p>
+  </section>
+
+  <!-- first sign-in after the admin role was granted: set up TOTP (AD-01) -->
+  <section class="login-card step" id="step-setup" aria-labelledby="t-setup" hidden>
+    <div class="eyebrow">Pirmas prisijungimas</div>
+    <h1 id="t-setup">Nustatykite 2FA</h1>
+    <p class="intro">Administravimas pasiekiamas tik su dviejų veiksnių patvirtinimu. Tai užtruks minutę.</p>
+    <ol class="setup-steps">
+      <li><span>Telefone atsisiųskite autentifikavimo programėlę, pvz., Google Authenticator arba Microsoft Authenticator.</span></li>
+      <li>
+        <div>
+          <span>Nuskenuokite QR kodą programėle.</span>
+          <div class="qr-row">
+            <div class="qr" id="qr" role="img" aria-label="QR kodas 2FA nustatymui"></div>
+            <div>
+              <div class="muted-2 caption">Negalite nuskenuoti? Įveskite raktą ranka:</div>
+              <div class="manual-key" id="manual-key">JBSW Y3DP EHPK 3PXP 4K2M Q7RA</div>
+              <button class="btn btn-ghost btn-sm copy-btn" type="button" id="copy-key">Kopijuoti raktą</button>
+            </div>
+          </div>
+        </div>
+      </li>
+      <li><span>Įveskite programėlės rodomą kodą, kad patvirtintumėte.</span></li>
+    </ol>
+    <form id="form-setup" novalidate>
+      <div class="field">
+        <label for="setup-code">Patvirtinimo kodas</label>
+        <input class="input otp-input" id="setup-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="setup-err">
+        <span class="field-error" id="setup-err" role="alert" hidden></span>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Patvirtinti ir prisijungti</button>
+    </form>
+  </section>
+
+  <div class="proto-switch">
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Bet koks 6 skaitmenų kodas tinka, išskyrus <span class="mono">000000</span> – jis parodo klaidos būseną. <span class="req-tag">AD-01</span>
+        <div style="margin-top:8px" class="segmented" role="radiogroup" aria-label="Prototipas: rodyti žingsnį">
+          <label><input type="radio" name="proto-step" value="step-login" checked><span>Prisijungimas</span></label>
+          <label><input type="radio" name="proto-step" value="step-code"><span>2FA kodas</span></label>
+          <label><input type="radio" name="proto-step" value="step-setup"><span>2FA nustatymas</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+  const steps = ["step-login", "step-code", "step-setup"];
+  function show(id, focus) {
+    steps.forEach(s => { document.getElementById(s).hidden = s !== id; });
+    document.querySelectorAll('input[name="proto-step"]').forEach(r => { r.checked = r.value === id; });
+    if (focus) {
+      const f = document.getElementById(id).querySelector("input");
+      setTimeout(() => f && f.focus(), 20);
+    }
+  }
+  document.querySelectorAll('input[name="proto-step"]').forEach(r => r.addEventListener("change", () => show(r.value)));
+  /* prototype deep link: login.html?step=code | setup */
+  const startStep = { code: "step-code", setup: "step-setup" }[Admin.param("step")];
+  if (startStep) show(startStep);
+  document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => show(b.dataset.goto, true)));
+
+  document.getElementById("form-login").addEventListener("submit", e => {
+    e.preventDefault();
+    const em = document.getElementById("email"), pw = document.getElementById("password");
+    const bad = !em.value.trim() || !pw.value;
+    document.getElementById("login-err").hidden = !bad;
+    if (bad) { (em.value.trim() ? pw : em).focus(); return; }
+    show("step-code", true);
+  });
+
+  let attempts = 0;
+  function checkCode(input, err, onOk) {
+    const v = input.value.replace(/\s/g, "");
+    let msg = "";
+    if (!/^\d{6}$/.test(v)) msg = "Įveskite 6 skaitmenis.";
+    else if (v === "000000") {
+      attempts++;
+      const left = 5 - attempts;
+      msg = left > 0
+        ? `Kodas neteisingas. Liko bandymų: ${left}. Patikrinkite, ar telefono laikas teisingas.`
+        : "Per daug neteisingų bandymų. Prisijungimas užrakintas 15 min.";
+    }
+    if (msg) {
+      input.setAttribute("aria-invalid", "true");
+      err.textContent = msg; err.hidden = false;
+      input.select(); input.focus();
+      return;
+    }
+    input.removeAttribute("aria-invalid"); err.hidden = true;
+    onOk();
+  }
+  ["code", "setup-code"].forEach(id => document.getElementById(id).addEventListener("input", e => {
+    e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);
+  }));
+  document.getElementById("form-code").addEventListener("submit", e => {
+    e.preventDefault();
+    checkCode(document.getElementById("code"), document.getElementById("code-err"), () => { location.href = "dashboard.html"; });
+  });
+  document.getElementById("form-setup").addEventListener("submit", e => {
+    e.preventDefault();
+    checkCode(document.getElementById("setup-code"), document.getElementById("setup-err"), () => { location.href = "dashboard.html"; });
+  });
+  document.getElementById("copy-key").addEventListener("click", () => {
+    const k = document.getElementById("manual-key").textContent.replace(/\s/g, "");
+    if (navigator.clipboard) navigator.clipboard.writeText(k).catch(() => {});
+    Admin.toast("Raktas nukopijuotas");
+  });
+
+  /* decorative QR stand-in: finder squares + a fixed pseudo-random fill */
+  (function drawQr() {
+    const n = 21, cells = [];
+    const finder = (r, c) => {
+      for (const [fr, fc] of [[0, 0], [0, 14], [14, 0]]) {
+        const y = r - fr, x = c - fc;
+        if (y >= 0 && y < 7 && x >= 0 && x < 7) return (y === 0 || y === 6 || x === 0 || x === 6) || (y >= 2 && y <= 4 && x >= 2 && x <= 4);
+      }
+      return null;
+    };
+    let seed = 7;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const f = finder(r, c);
+      seed = (seed * 9301 + 49297) % 233280;
+      const on = f === null ? seed / 233280 > 0.52 : f;
+      cells.push(`<i class="${on ? "on" : ""}"></i>`);
+    }
+    document.getElementById("qr").innerHTML = cells.join("");
+  })();
+</script>
+</body>
+</html>

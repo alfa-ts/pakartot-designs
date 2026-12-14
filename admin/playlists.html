@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGATA grojaraščiai — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .flag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-small); color: var(--fg-dim); white-space: nowrap; }
+  .flag svg { width: 15px; height: 15px; color: var(--fg); }
+  .flag-off { color: var(--muted-2); }
+  .home-pos {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--radius-pill);
+    background: var(--surface-3); color: var(--fg); font-family: var(--font-head); font-weight: 700; font-size: var(--text-micro);
+    font-variant-numeric: tabular-nums;
+  }
+  .row-actions { display: inline-flex; gap: 4px; align-items: center; }
+  /* "curated" is a mark on the cover, not a column */
+  .thumb-wrap { position: relative; flex-shrink: 0; }
+  .thumb-flag {
+    position: absolute; right: -5px; bottom: -5px;
+    width: 18px; height: 18px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--fg); color: var(--bg); box-shadow: 0 0 0 2px var(--gelme);
+  }
+  .thumb-flag svg { width: 11px; height: 11px; fill: currentColor; }
+  .data-table td:first-child { min-width: 260px; }
+  .filters-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
+</style>
+</head>
+<body data-page="playlists">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Turinys</div>
+        <h1>AGATA grojaraščiai</h1>
+        <p class="lede">Kuruoti grojaraščiai svetainėje. Paskelbti rodomi paieškos sekcijoje „Grojaraščiai“ per 5 min., pažymėti „Pradiniame puslapyje“ – ir pradiniame puslapyje. Naudotojo grojaraštį galite nukopijuoti į naują AGATA grojaraštį – žr. žemiau.</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-ghost btn-sm" href="homepage.html">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h3v-6h6v6h3a1 1 0 0 0 1-1v-9"/></svg>
+          Tvarka pradiniame puslapyje
+        </a>
+        <a class="btn btn-primary" href="playlist-edit.html">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          Naujas grojaraštis
+        </a>
+      </div>
+    </header>
+
+    <section class="panel flush" aria-labelledby="list-title">
+      <h2 class="sr-only" id="list-title">Grojaraščių sąrašas</h2>
+      <div style="padding: 20px 22px 0">
+        <div class="toolbar">
+          <div class="input-group">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" id="q" type="search" placeholder="Grojaraščio pavadinimas" aria-label="Ieškoti grojaraščio" autocomplete="off" data-search-shortcut>
+          </div>
+          <label class="check" style="align-items:center"><input type="checkbox" id="only-home"> Tik pradiniame puslapyje</label>
+          <label class="check" style="align-items:center"><input type="checkbox" id="only-open"> Gali klausytis visi</label>
+        </div>
+        <div class="filters-row">
+          <div class="chips" role="group" aria-label="Filtruoti pagal būseną" id="status-chips"></div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" aria-describedby="result-count">
+          <thead>
+            <tr>
+              <th scope="col">Grojaraštis</th>
+              <th scope="col" class="num">Kūriniai</th>
+              <th scope="col">Būsena</th>
+              <th scope="col">Pradiniame puslapyje</th>
+              <th scope="col">Paskutinį kartą keitė</th>
+              <th scope="col" class="col-actions"><span class="sr-only">Veiksmai</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M3 11h12M3 16h7"/><circle cx="17.5" cy="17" r="2.5"/><path d="M20 17V7l-2.5 1"/></svg>
+          <strong>Grojaraščių nerasta</strong>
+          <span>Pakeiskite filtrus arba sukurkite naują grojaraštį.</span>
+          <button class="btn btn-ghost btn-sm" type="button" id="clear">Išvalyti filtrus</button>
+        </div>
+      </div>
+      <div class="table-foot">
+        <span id="result-count" aria-live="polite"></span>
+        <span>Juodraščiai viešai nematomi.</span>
+      </div>
+    </section>
+
+    <section class="panel flush" aria-labelledby="user-pl-title" id="user-playlists" style="margin-top:var(--gap)">
+      <div style="padding: 20px 22px 0">
+        <div class="panel-head" style="margin-bottom:12px">
+          <div>
+            <h2 id="user-pl-title">Naudotojų grojaraščiai</h2>
+            <p class="panel-sub">Kopijuoti galima tik grojaraščius, kuriais naudotojas pasidalijo. Kopija – atskiras AGATA grojaraščio juodraštis: naudotojo vėlesni pakeitimai į jį nepatenka.</p>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="input-group">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" id="uq" type="search" placeholder="Pavadinimas, naudotojo vardas ar el. paštas" aria-label="Ieškoti naudotojų grojaraščių" autocomplete="off">
+          </div>
+          <label class="check" style="align-items:center"><input type="checkbox" id="only-shared"> Tik pasidalinti</label>
+          <span id="owner-filter"></span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" aria-describedby="user-count">
+          <thead>
+            <tr>
+              <th scope="col">Grojaraštis</th>
+              <th scope="col">Naudotojas</th>
+              <th scope="col" class="num">Kūriniai</th>
+              <th scope="col">Matomumas</th>
+              <th scope="col">Atnaujinta</th>
+              <th scope="col" class="col-actions"><span class="sr-only">Veiksmai</span></th>
+            </tr>
+          </thead>
+          <tbody id="user-rows"></tbody>
+        </table>
+        <div class="empty" id="user-empty" hidden>
+          <strong>Naudotojų grojaraščių nerasta</strong>
+          <span>Patikslinkite paiešką arba išvalykite filtrus.</span>
+        </div>
+      </div>
+      <div class="table-foot">
+        <span id="user-count" aria-live="polite"></span>
+        <span>Naudotojų grojaraščių turinio čia keisti negalima.</span>
+      </div>
+    </section>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Pirmi trys grojaraščiai – tikri iš pakartot.lt, kiti – pavyzdiniai su tipografiniu viršeliu. Grojaraščių tvarka vilkimu ir peržiūros režimas – 2 etape. Naudotojų grojaraščiai – pavyzdiniai; paaukštinimas = kopija (sprendimas 2026-12-12). <span class="req-tag">AD-04</span></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+  const A = Admin;
+  const STATUS = { paskelbtas: "Paskelbtas", juodrastis: "Juodraštis" };
+  const CHIPS = [{ key: "", label: "Visi" }, { key: "paskelbtas", label: "Paskelbti" }, { key: "juodrastis", label: "Juodraščiai" }];
+  let status = A.param("status") || "";
+
+  const q = document.getElementById("q");
+  const onlyHome = document.getElementById("only-home");
+  const onlyOpen = document.getElementById("only-open");
+  q.value = A.param("q") || "";
+  onlyHome.checked = A.param("home") === "1";
+  onlyOpen.checked = A.param("open") === "1";
+
+  const fold = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const count = p => p.tracks.length || p.trackCount || 0;
+
+  const statusBadge = s => `<span class="badge badge-dot ${s === "paskelbtas" ? "badge-ok" : "badge-muted"}">${STATUS[s]}</span>`;
+
+  function renderChips() {
+    document.getElementById("status-chips").innerHTML = CHIPS.map(c => {
+      const n = c.key ? AGATA_PLAYLISTS.filter(p => p.status === c.key).length : AGATA_PLAYLISTS.length;
+      return `<button type="button" class="chip" data-status="${c.key}" aria-pressed="${status === c.key}">${c.label} <span class="chip-count">${n}</span></button>`;
+    }).join("");
+  }
+
+  function render() {
+    const term = fold(q.value.trim());
+    const list = AGATA_PLAYLISTS.filter(p =>
+      (!status || p.status === status) &&
+      (!onlyHome.checked || p.onHome) &&
+      (!onlyOpen.checked || p.openToAll) &&
+      (!term || fold(p.title).includes(term))
+    );
+
+    document.getElementById("rows").innerHTML = list.map(p => `
+      <tr class="is-clickable" data-href="playlist-edit.html?id=${p.id}">
+        <td>
+          <div class="cell-person">
+            <span class="thumb-wrap"><span class="cell-thumb">${A.playlistCover(p)}</span>${p.curated ? `<span class="thumb-flag" title="AGATA kuruotas">${A.icon("star")}</span>` : ""}</span>
+            <div style="min-width:0">
+              <a class="cell-main" href="playlist-edit.html?id=${p.id}">${A.esc(p.title)}</a>
+              <span class="cell-sub">${p.curated ? "Kuruotas" : "Nekuruotas"}${p.openToAll ? ' · <span class="badge badge-ok">Gali klausytis visi</span>' : ""}${p.copiedFrom ? " · kopija iš naudotojo grojaraščio" : ""}${p.desc ? "" : ' · <span class="text-warn">be aprašymo</span>'}</span>
+            </div>
+          </div>
+        </td>
+        <td class="num">${count(p)}</td>
+        <td>${statusBadge(p.status)}${p.published ? `<span class="cell-sub">nuo ${A.date(p.published)}</span>` : ""}</td>
+        <td>${p.onHome ? `<span class="flag"><span class="home-pos" aria-label="${p.homeOrder} vieta">${p.homeOrder}</span> vieta</span>` : '<span class="flag flag-off">Nerodomas</span>'}</td>
+        <td class="nowrap"><span class="tabular">${A.dateTime(p.updated)}</span><span class="cell-sub">${A.esc(p.updatedBy)}</span></td>
+        <td class="col-actions">
+          <span class="row-actions">
+            ${p.status === "paskelbtas"
+              ? `<button class="btn btn-quiet btn-sm" type="button" data-unpublish="${p.id}" aria-label="Grąžinti į juodraštį: ${A.esc(p.title)}">Į juodraštį</button>`
+              : `<button class="btn btn-secondary btn-sm" type="button" data-publish="${p.id}" aria-label="Paskelbti: ${A.esc(p.title)}">Paskelbti</button>`}
+            <a class="btn-icon btn-sm" href="playlist-edit.html?id=${p.id}" aria-label="Redaguoti: ${A.esc(p.title)}" title="Redaguoti">${A.icon("edit")}</a>
+          </span>
+        </td>
+      </tr>`).join("");
+
+    document.getElementById("empty").hidden = list.length > 0;
+    document.getElementById("result-count").textContent = list.length === AGATA_PLAYLISTS.length
+      ? `Iš viso: ${A.plural(list.length, ["grojaraštis", "grojaraščiai", "grojaraščių"])}`
+      : `Rasta: ${list.length} iš ${AGATA_PLAYLISTS.length}`;
+    renderChips();
+    A.setParams({ q: q.value.trim(), status, home: onlyHome.checked, open: onlyOpen.checked, uq: uq.value.trim(), owner, shared: onlyShared.checked });
+  }
+
+  function stamp(p) {
+    p.updated = "2026-12-08 " + new Date().toTimeString().slice(0, 5);
+    p.updatedBy = ADMIN.name;
+  }
+
+  document.getElementById("rows").addEventListener("click", e => {
+    const pub = e.target.closest("[data-publish]");
+    const unpub = e.target.closest("[data-unpublish]");
+    if (pub) {
+      const p = playlistById(pub.dataset.publish);
+      if (!count(p)) {
+        A.confirmAction({
+          title: "Grojaraščio paskelbti negalima",
+          body: `<p>„${A.esc(p.title)}“ neturi nė vieno kūrinio. Pridėkite kūrinių redaktoriuje ir tada paskelbkite.</p>`,
+          confirmLabel: "Atidaryti redaktorių",
+          onConfirm: () => { location.href = `playlist-edit.html?id=${p.id}`; },
+        });
+        return;
+      }
+      A.confirmAction({
+        title: "Paskelbti grojaraštį?",
+        body: `<p>„${A.esc(p.title)}“ (${A.plural(count(p), ["kūrinys", "kūriniai", "kūrinių"])}) bus matomas svetainės paieškoje per 5 min.${p.onHome ? " Jis pažymėtas rodyti pradiniame puslapyje." : ""}</p>`,
+        confirmLabel: "Paskelbti",
+        onConfirm: () => {
+          p.status = "paskelbtas"; p.published = TODAY; stamp(p);
+          AUDIT.unshift({ time: p.updated, admin: ADMIN.name, action: "Paskelbė grojaraštį", object: "grojarastis", target: p.title, targetHref: `playlist-edit.html?id=${p.id}`, from: "Juodraštis", to: "Paskelbtas", reason: null });
+          render(); A.toast(`„${A.esc(p.title)}“ paskelbtas`, { audit: true, href: "audit.html?object=grojarastis" });
+        },
+      });
+      return;
+    }
+    if (unpub) {
+      const p = playlistById(unpub.dataset.unpublish);
+      A.confirmAction({
+        title: "Grąžinti į juodraštį?",
+        body: `<p>„${A.esc(p.title)}“ dings iš svetainės paieškos${p.onHome ? " ir pradinio puslapio" : ""}, o klausytojų dalijimosi nuorodos rodys „Grojaraštis nepasiekiamas“. Turinys išlieka – vėliau galėsite paskelbti iš naujo.</p>`,
+        reason: "optional", danger: true, confirmLabel: "Grąžinti į juodraštį",
+        onConfirm: reason => {
+          p.status = "juodrastis"; stamp(p);
+          AUDIT.unshift({ time: p.updated, admin: ADMIN.name, action: "Grąžino grojaraštį į juodraštį", object: "grojarastis", target: p.title, targetHref: `playlist-edit.html?id=${p.id}`, from: "Paskelbtas", to: "Juodraštis", reason: reason || null });
+          render(); A.toast(`„${A.esc(p.title)}“ grąžintas į juodraštį`, { audit: true, href: "audit.html?object=grojarastis" });
+        },
+      });
+      return;
+    }
+    if (e.target.closest("a, button")) return;
+    const tr = e.target.closest("tr[data-href]");
+    if (tr) location.href = tr.dataset.href;
+  });
+
+  document.getElementById("status-chips").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    status = b.dataset.status; render();
+  });
+  [q, onlyHome, onlyOpen].forEach(el => el.addEventListener("input", render));
+  document.getElementById("clear").addEventListener("click", () => {
+    q.value = ""; onlyHome.checked = false; onlyOpen.checked = false; status = ""; render(); q.focus();
+  });
+
+  /* ---------------- users' playlists: copy into a new AGATA draft ---------------- */
+  const uq = document.getElementById("uq");
+  const onlyShared = document.getElementById("only-shared");
+  let owner = A.param("owner") || "";
+  uq.value = A.param("uq") || "";
+  onlyShared.checked = A.param("shared") === "1";
+
+  function renderUsers() {
+    const term = fold(uq.value.trim());
+    const ownerUser = owner ? userById(owner) : null;
+    document.getElementById("owner-filter").innerHTML = ownerUser
+      ? `<button class="chip" type="button" id="owner-clear" aria-pressed="true">${A.esc(ownerUser.name)} ${A.icon("x")}<span class="sr-only">– rodyti visų naudotojų</span></button>` : "";
+    const list = USER_PLAYLISTS.filter(p => {
+      const u = userById(p.owner);
+      return (!owner || p.owner === owner) && (!onlyShared.checked || p.shared) &&
+        (!term || fold(`${p.title} ${u.name} ${u.email}`).includes(term));
+    });
+    document.getElementById("user-rows").innerHTML = list.map(p => {
+      const u = userById(p.owner);
+      const copy = p.copiedTo ? playlistById(p.copiedTo) : null;
+      return `
+      <tr>
+        <td><span class="cell-main">${A.esc(p.title)}</span>${copy ? `<span class="cell-sub">Jau nukopijuota: <a class="link" href="playlist-edit.html?id=${copy.id}">„${A.esc(copy.title)}“</a></span>` : ""}</td>
+        <td><a class="cell-main" href="user.html?id=${u.id}">${A.esc(u.name)}</a><span class="cell-sub">${A.esc(u.email)}</span></td>
+        <td class="num">${p.trackCount}</td>
+        <td>${p.shared ? '<span class="badge badge-dot badge-ok">Pasidalintas</span>' : '<span class="badge badge-dot badge-muted">Privatus</span>'}</td>
+        <td class="nowrap tabular">${A.dateTime(p.updated)}</td>
+        <td class="col-actions">
+          ${p.shared
+            ? `<a class="btn btn-secondary btn-sm" href="playlist-edit.html?copy=${p.id}" aria-label="Kopijuoti į AGATA grojaraštį: ${A.esc(p.title)}">${A.icon("copy")} ${copy ? "Kopijuoti dar kartą" : "Kopijuoti į AGATA"}</a>`
+            : `<span class="small muted-2" title="Naudotojas šiuo grojaraščiu nepasidalijo">Kopijuoti negalima</span>`}
+        </td>
+      </tr>`;
+    }).join("");
+    document.getElementById("user-empty").hidden = list.length > 0;
+    document.getElementById("user-count").textContent = `Rodoma: ${list.length} iš ${USER_PLAYLISTS.length} (pavyzdiniai)`;
+    A.setParams({ q: q.value.trim(), status, home: onlyHome.checked, open: onlyOpen.checked, uq: uq.value.trim(), owner, shared: onlyShared.checked });
+  }
+  [uq, onlyShared].forEach(el => el.addEventListener("input", renderUsers));
+  document.getElementById("owner-filter").addEventListener("click", e => {
+    if (!e.target.closest("#owner-clear")) return;
+    owner = ""; renderUsers(); uq.focus();
+  });
+  renderUsers();
+  if (owner) document.getElementById("user-playlists").scrollIntoView();
+
+  render();
+</script>
+</body>
+</html>

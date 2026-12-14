@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pakartot.lt — Paieška</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css?v=52">
+</head>
+<body data-page="search">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="app-shell">
+
+  <div data-shell="topbar"></div>
+
+  <main class="main" id="main" tabindex="-1">
+
+    <div data-shell="role-switch"></div>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div>Darbinis prototipas: dainų sekcija paieškos rezultatuose pridėta papildomai, virš šiam etapui aprašytos apimties.</div>
+    </div>
+
+
+    <div>
+      <h1 class="sr-only">Paieška</h1>
+
+
+      <!-- shown until 2+ characters are typed: Spotify-style browse tiles -->
+      <!-- shown until 2+ characters are typed: Apple Music-style "Browse Categories" -->
+      <div id="search-start">
+        <section class="section">
+          <h2 class="am-h2">Kategorijos</h2>
+          <div class="cat-grid" id="cat-types"></div>
+        </section>
+        <section class="section">
+          <h2 class="am-h2">Grojaraščiai</h2>
+          <div class="cat-grid" id="cat-playlists"></div>
+        </section>
+        <section class="section">
+          <h2 class="am-h2">Muzikos stiliai</h2>
+          <div class="cat-grid" id="cat-genres"></div>
+        </section>
+      </div>
+
+      <div id="search-empty" class="search-hint vh-helper">
+        Nieko nerasta. Patikrinkite rašybą arba pabandykite kitą paieškos žodį.
+      </div>
+
+      <div id="search-results" class="vh-helper"></div>
+    </div>
+
+  </main>
+
+  <div data-shell="footer"></div>
+
+  <div data-shell="player"></div>
+
+  <div data-shell="tabbar"></div>
+
+  <div data-shell="paywall"></div>
+
+</div>
+
+<script src="assets/pakartot-data.js?v=52"></script>
+<script src="assets/shell.js?v=52"></script>
+<script src="assets/app.js?v=52"></script>
+</body>
+</html>

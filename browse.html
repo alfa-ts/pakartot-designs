@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visi — Pakartot.lt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css?v=52">
+</head>
+<body data-page="browse">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="app-shell">
+
+  <div data-shell="topbar"></div>
+
+  <main class="main" id="main" tabindex="-1">
+
+    <div data-shell="role-switch"></div>
+
+    <!-- Apple Music "see all": plain heading, wide grid of square covers, title + artist under each -->
+    <section class="section browse-page">
+      <h1 class="am-h2 browse-title" id="browse-title"></h1>
+      <div class="grid see-all-grid" id="browse-grid"></div>
+    </section>
+
+  </main>
+
+  <div data-shell="footer"></div>
+  <div data-shell="player"></div>
+  <div data-shell="tabbar"></div>
+  <div data-shell="paywall"></div>
+
+</div>
+
+<script src="assets/pakartot-data.js?v=52"></script>
+<script src="assets/shell.js?v=52"></script>
+<script src="assets/app.js?v=52"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const view = params.get("genre") ? genreView(params.get("genre")) : (BROWSE[params.get("type")] || BROWSE.songs);
+  document.getElementById("browse-title").textContent = view.title;
+  document.title = `${view.title} — Pakartot.lt`;
+  document.getElementById("browse-grid").innerHTML = view.items().join("");
+  applyRole();
+</script>
+</body>
+</html>

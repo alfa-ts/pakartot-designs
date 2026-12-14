@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audito žurnalas — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .filters { display: grid; gap: 10px 12px; grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(160px, 1fr)) repeat(2, minmax(140px, 1fr)); align-items: end; margin-bottom: 14px; }
+  .filters .field { margin: 0; }
+  .filters-foot { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .presets .chip { height: 28px; padding: 0 11px; }
+  .change { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: var(--text-small); }
+  .change .from { color: var(--muted-2); text-decoration: line-through; text-decoration-color: var(--muted-2); }
+  .change .arrow { color: var(--muted-2); }
+  .change .to { color: var(--fg); font-weight: 600; }
+  .reason { color: var(--muted); font-size: var(--text-small); font-style: italic; max-width: 280px; }
+  .obj-type { display: block; color: var(--muted-2); font-size: var(--text-caption); margin-bottom: 2px; }
+  .data-table td { vertical-align: top; }
+  .ip { color: var(--muted-2); font-size: var(--text-caption); }
+  @media (max-width: 1200px) { .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .filters .f-q { grid-column: 1 / -1; } }
+</style>
+</head>
+<body data-page="audit">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Ataskaitos ir žurnalai</div>
+        <h1>Audito žurnalas</h1>
+        <p class="lede">Kiekvienas administratoriaus veiksmas: kas, ką, kada, sena ir nauja reikšmė bei nurodyta priežastis.</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-ghost btn-sm" type="button" id="export">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg>
+          Eksportuoti CSV
+        </button>
+      </div>
+    </header>
+
+    <div class="callout">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <div><strong>Tik skaitomas.</strong> Įrašų negalima redaguoti ar ištrinti – net administratoriams. Saugoma ne trumpiau kaip 12 mėn.</div>
+    </div>
+
+    <section class="panel flush" aria-labelledby="log-title">
+      <h2 class="sr-only" id="log-title">Įrašai</h2>
+      <div style="padding: 20px 22px 0">
+        <form class="filters" id="filters" role="search" onsubmit="return false">
+          <div class="field f-q">
+            <label for="q">Paieška</label>
+            <div class="input-group">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input class="input" id="q" type="search" placeholder="El. paštas, kuponas, grojaraštis, priežastis…" autocomplete="off" data-search-shortcut>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-admin">Administratorius</label>
+            <select class="select" id="f-admin"><option value="">Visi</option></select>
+          </div>
+          <div class="field">
+            <label for="f-object">Objektas</label>
+            <select class="select" id="f-object"><option value="">Visi</option></select>
+          </div>
+          <div class="field">
+            <label for="f-from">Nuo</label>
+            <input class="input" id="f-from" type="date">
+          </div>
+          <div class="field">
+            <label for="f-to">Iki</label>
+            <input class="input" id="f-to" type="date" aria-describedby="date-err">
+          </div>
+        </form>
+        <div class="filters-foot">
+          <div class="chip-row chips presets" role="group" aria-labelledby="presets-l" id="presets"><span class="chip-label" id="presets-l">Laikotarpis</span></div>
+          <span class="field-error" id="date-err" hidden>Data „Iki“ negali būti ankstesnė už „Nuo“.</span>
+          <span class="toolbar-note" id="count" aria-live="polite"></span>
+          <button class="btn btn-quiet btn-sm" type="button" id="clear" hidden>Išvalyti filtrus</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" aria-describedby="count" id="table">
+          <thead>
+            <tr>
+              <th scope="col" data-sort="time" data-sort-first="desc">Laikas</th>
+              <th scope="col">Administratorius</th>
+              <th scope="col">Veiksmas</th>
+              <th scope="col">Objektas</th>
+              <th scope="col">Pakeitimas</th>
+              <th scope="col">Priežastis</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/></svg>
+          <strong>Įrašų nerasta</strong>
+          <span>Pakeiskite laikotarpį ar paieškos žodį.</span>
+          <button class="btn btn-ghost btn-sm" type="button" id="clear2">Išvalyti filtrus</button>
+        </div>
+      </div>
+      <div class="table-foot">
+        <span id="order-note"></span>
+        <nav class="pager" aria-label="Puslapiai" id="pager"></nav>
+      </div>
+    </section>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Rodomas pirmas puslapis (25 iš 1 024 pavyzdinių įrašų); filtrai, rikiavimas ir paieška veikia, CSV eksportas atitinka filtrus. Šioje naršyklės sesijoje atlikti veiksmai matomi viršuje. Naudotojo kortelės nuoroda „Audito įrašai“ atidaro šį puslapį su el. paštu paieškoje. <span class="req-tag">AD-11</span></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+  const A = Admin;
+  const PAGE_SIZE = 25;
+  const q = document.getElementById("q");
+  const fAdmin = document.getElementById("f-admin");
+  const fObject = document.getElementById("f-object");
+  const fFrom = document.getElementById("f-from");
+  const fTo = document.getElementById("f-to");
+
+  fAdmin.innerHTML += ADMINS.map(a => `<option>${A.esc(a.name)}</option>`).join("");
+  fObject.innerHTML += Object.entries(AUDIT_OBJECTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+
+  q.value = A.param("q") || "";
+  fObject.value = A.param("object") || "";
+  fAdmin.value = A.param("admin") || "";
+  fFrom.value = A.param("from") || "";
+  fTo.value = A.param("to") || "";
+  const sort = A.sortState("time", "desc");
+
+  /* date presets, counted back from "today" (2026-12-08 in the prototype) */
+  const shift = days => { const d = new Date(TODAY + "T12:00:00"); d.setDate(d.getDate() - days); return d.toISOString().slice(0, 10); };
+  const PRESETS = [
+    { label: "Šiandien", from: TODAY },
+    { label: "7 d.", from: shift(6) },
+    { label: "30 d.", from: shift(29) },
+    { label: "Šis mėnuo", from: TODAY.slice(0, 8) + "01" },
+  ];
+  document.getElementById("presets").insertAdjacentHTML("beforeend", PRESETS.map((p, i) =>
+    `<button type="button" class="chip" data-preset="${i}" aria-pressed="false">${p.label}</button>`).join(""));
+  document.getElementById("presets").addEventListener("click", e => {
+    const b = e.target.closest("[data-preset]"); if (!b) return;
+    const p = PRESETS[+b.dataset.preset];
+    const on = fFrom.value === p.from && fTo.value === TODAY;
+    fFrom.value = on ? "" : p.from; fTo.value = on ? "" : TODAY;
+    render();
+  });
+
+  const fold = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  let current = [];
+
+  function render() {
+    const badRange = fFrom.value && fTo.value && fTo.value < fFrom.value;
+    document.getElementById("date-err").hidden = !badRange;
+    fTo.toggleAttribute("aria-invalid", !!badRange);
+
+    const term = fold(q.value.trim());
+    current = badRange ? [] : A.sortList(AUDIT.filter(a => {
+      const d = a.time.slice(0, 10);
+      return (!fAdmin.value || a.admin === fAdmin.value)
+        && (!fObject.value || a.object === fObject.value)
+        && (!fFrom.value || d >= fFrom.value)
+        && (!fTo.value || d <= fTo.value)
+        && (!term || fold([a.action, a.target, a.from, a.to, a.reason, a.admin].join(" ")).includes(term));
+    }), sort, { time: a => a.time });
+
+    const filtered = q.value || fAdmin.value || fObject.value || fFrom.value || fTo.value;
+    /* unfiltered: page 1 of the whole log; filtered: every match, paged the same way */
+    const total = filtered ? current.length : Math.max(TOTALS.auditEntries, AUDIT.length);
+    const page = current.slice(0, PAGE_SIZE);
+
+    document.getElementById("rows").innerHTML = page.map(a => `
+      <tr>
+        <td class="tabular nowrap">${A.dateTime(a.time)}</td>
+        <td class="nowrap">${A.esc(a.admin)}${a.ip ? `<span class="cell-sub ip">IP ${A.esc(a.ip)}</span>` : ""}</td>
+        <td>${A.esc(a.action)}</td>
+        <td>
+          <span class="obj-type">${AUDIT_OBJECTS[a.object] || ""}</span>
+          ${a.target && a.target !== "—" ? (a.targetHref ? `<a class="link" href="${a.targetHref}">${A.esc(a.target)}</a>` : A.esc(a.target)) : '<span class="muted-2">—</span>'}
+        </td>
+        <td>${a.from || a.to ? `<span class="change">${a.from ? `<span class="from">${A.esc(a.from)}</span><span class="arrow" aria-label="pakeista į">→</span>` : ""}<span class="to">${A.esc(a.to || "—")}</span></span>` : '<span class="muted-2">—</span>'}</td>
+        <td>${a.reason ? `<span class="reason">„${A.esc(a.reason)}“</span>` : '<span class="muted-2">—</span>'}</td>
+      </tr>`).join("");
+
+    document.getElementById("empty").hidden = current.length > 0;
+    document.getElementById("clear").hidden = !filtered;
+    document.getElementById("count").textContent = !current.length ? "Įrašų nerasta"
+      : `Rodomi ${page.length === 1 ? "1" : `1–${page.length}`} iš ${A.plural(total, ["įrašo", "įrašų", "įrašų"])}`;
+    document.getElementById("order-note").textContent = sort.dir === "desc" ? "Naujausi viršuje" : "Seniausi viršuje";
+    A.pager(document.getElementById("pager"), { pages: Math.ceil(total / PAGE_SIZE) });
+
+    document.querySelectorAll("#presets [data-preset]").forEach(b => {
+      const p = PRESETS[+b.dataset.preset];
+      b.setAttribute("aria-pressed", String(fFrom.value === p.from && fTo.value === TODAY));
+    });
+    A.setParams({ q: q.value.trim(), admin: fAdmin.value, object: fObject.value, from: fFrom.value, to: fTo.value, sort: sort.key === "time" && sort.dir === "desc" ? "" : A.sortParam(sort) });
+  }
+
+  [q, fAdmin, fObject, fFrom, fTo].forEach(el => el.addEventListener("input", render));
+  function clear() { q.value = ""; fAdmin.value = ""; fObject.value = ""; fFrom.value = ""; fTo.value = ""; render(); q.focus(); }
+  document.getElementById("clear").addEventListener("click", clear);
+  document.getElementById("clear2").addEventListener("click", clear);
+  document.getElementById("export").addEventListener("click", () => {
+    if (!current.length) { A.toast("Nėra ką eksportuoti – pakeiskite filtrus"); return; }
+    A.toast(`CSV paruoštas: ${A.plural(current.length, ["įrašas", "įrašai", "įrašų"])} pagal filtrus`);
+  });
+  A.sortable(document.getElementById("table"), sort, render);
+
+  render();
+</script>
+</body>
+</html>

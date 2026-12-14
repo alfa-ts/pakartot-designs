@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nustatymai — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .set-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 8px 28px; align-items: start;
+    padding: 16px 0; border-bottom: 1px solid var(--border);
+  }
+  .set-row:first-of-type { padding-top: 0; }
+  .set-row:last-of-type { border-bottom: 0; }
+  .set-row label { font-family: var(--font-head); font-weight: 700; font-size: var(--text-ui); color: var(--fg); }
+  .set-desc { color: var(--muted); font-size: var(--text-small); margin-top: 4px; max-width: 560px; }
+  .set-meta { color: var(--muted-2); font-size: var(--text-caption); margin-top: 6px; }
+  .unit-field { display: flex; align-items: center; gap: 10px; }
+  .unit-field .input { width: 112px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .unit-field .unit { color: var(--muted); font-size: var(--text-small); white-space: nowrap; }
+  .set-control .field-error { margin-top: 6px; display: block; }
+  .set-control .changed { color: var(--accent); font-size: var(--text-caption); margin-top: 6px; display: block; }
+  .set-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); margin-top: 2px; }
+  .set-actions .dirty-note { margin-right: auto; color: var(--muted-2); font-size: var(--text-small); }
+  .diff-table { width: 100%; border-collapse: collapse; font-size: var(--text-small); }
+  .diff-table th, .diff-table td { text-align: left; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .diff-table th { color: var(--muted); font-weight: 600; font-family: var(--font-head); font-size: var(--text-xs); }
+  .diff-table td.old { color: var(--muted); text-decoration: line-through; }
+  .diff-table td.new { color: var(--accent); font-weight: 700; }
+  .callout + .set-row { margin-top: 16px; }
+  @media (max-width: 720px) { .set-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="settings">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Sistema</div>
+        <h1>Nustatymai</h1>
+        <p class="lede">Reikšmės, kurias galima keisti be programuotojo. Pakeitimai įsigalioja iš karto ir įrašomi į audito žurnalą.</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-ghost btn-sm" href="audit.html?object=nustatymai">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>
+          Nustatymų keitimo istorija
+        </a>
+      </div>
+    </header>
+
+    <div class="cols cols-2" id="groups"></div>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Ribos (min./maks.) – siūlomos, patvirtinsime su AGATA. Prielaida: pakeista kaina galioja naujiems pirkimams ir pratęsimams, jau apmokėti laikotarpiai nekeičiami. <span class="req-tag">AD-13</span> <span class="req-tag">D-3</span> <span class="req-tag">AD-11</span></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+  const A = Admin;
+
+  /* each group saves on its own, so one confirm dialog never mixes a price
+     change with a retention change */
+  const GROUPS = [
+    {
+      id: "prenumerata", title: "Prenumerata",
+      sub: "Kaina rodoma juostoje lankytojams ir prenumeratos pirkimo puslapyje.",
+      callout: `<div class="callout callout-warn">${A.icon("info")}<div><strong>Prielaida:</strong> nauja kaina taikoma naujiems pirkimams ir kitam automatiniam pratęsimui. Jau apmokėti laikotarpiai nesikeičia. Prieš keičiant kainą prenumeratoriams reikės išsiųsti pranešimą – tai atskiras AGATA sprendimas.</div></div>`,
+      fields: [
+        { key: "price", label: "Metinės prenumeratos kaina", desc: "Su PVM. Viena kaina visiems – akcijų kainų nėra.", unit: "€ / metams", min: 0.99, max: 99, step: 0.01, decimal: true },
+      ],
+    },
+    {
+      id: "klausymas", title: "Klausymas",
+      sub: "Taisyklės, pagal kurias skaičiuojamos perklausos atlyginimų statistikai.",
+      fields: [
+        { key: "confirmTimer", label: "Klausymo patvirtinimo laikmatis", desc: "Po tiek minučių be naudotojo veiksmų grotuvas paklausia „Ar vis dar klausotės?“. Nepatvirtinus – sustoja; tokios perklausos neįskaitomos.", unit: "min", min: 15, max: 240, step: 5 },
+        { key: "countThreshold", label: "Perklausos įskaitymo riba", desc: "Kiek sekundžių reikia klausytis, kad perklausa būtų įskaityta atlyginimų statistikai.", unit: "s", min: 5, max: 120, step: 1 },
+        { key: "topThreshold", label: "Savaitės TOP perklausos riba", desc: "Kiek sekundžių reikia klausytis, kad perklausa būtų įskaičiuota į savaitės TOP pradiniame puslapyje.", unit: "s", min: 5, max: 120, step: 1 },
+      ],
+    },
+    {
+      id: "pro", title: "Klausytojas PRO",
+      sub: "Originalų parsisiuntimas kompiuteryje – vienas kūrinys, albumas ar grojaraštis vienu ZIP archyvu.",
+      fields: [
+        { key: "downloadLimit", label: "Parsisiuntimų riba vienam naudotojui", desc: "Kiek kūrinių galima parsisiųsti per slenkančią valandą – skaičiuojami kūriniai ZIP archyvuose, ne patys archyvai (prielaida, tvirtinama su AGATA). Albumas, kuris viršytų ribą, nepradedamas siųsti; rodoma „Pasiekta riba, bandykite vėliau“.", unit: "kūrinių per valandą", min: 1, max: 1000, step: 1 },
+      ],
+    },
+    {
+      id: "saugojimas", title: "Duomenų saugojimas",
+      sub: "Senesni įrašai ištrinami automatiškai kas naktį. Terminai turi atitikti privatumo politiką.",
+      fields: [
+        { key: "playRetention", label: "Perklausų įrašai", desc: "Naudojami atlyginimų statistikai ir klausymo istorijai. Uždarytų laikotarpių ataskaitos lieka.", unit: "mėn.", min: 12, max: 120, step: 1 },
+        { key: "downloadRetention", label: "Parsisiuntimų žurnalas", desc: "Kas, ką ir kada parsisiuntė.", unit: "mėn.", min: 6, max: 120, step: 1 },
+      ],
+    },
+  ];
+
+  const fmtVal = (f, v) => f.decimal ? v.toFixed(2).replace(".", ",") : String(v);
+  const parseVal = (f, s) => {
+    const n = Number(String(s).trim().replace(",", "."));
+    return Number.isFinite(n) ? (f.decimal ? Math.round(n * 100) / 100 : n) : NaN;
+  };
+
+  function fieldHtml(f) {
+    const s = SETTINGS[f.key];
+    return `
+      <div class="set-row">
+        <div>
+          <label for="f-${f.key}">${f.label}</label>
+          <p class="set-desc" id="d-${f.key}">${f.desc}</p>
+          <p class="set-meta" id="m-${f.key}">Paskutinį kartą keitė ${A.esc(s.by)}, ${A.date(s.updated)}</p>
+        </div>
+        <div class="set-control">
+          <div class="unit-field">
+            <input class="input" id="f-${f.key}" data-key="${f.key}" inputmode="${f.decimal ? "decimal" : "numeric"}" value="${fmtVal(f, s.value)}" aria-describedby="d-${f.key} u-${f.key} e-${f.key}">
+            <span class="unit" id="u-${f.key}">${f.unit}</span>
+          </div>
+          <span class="field-error" id="e-${f.key}" hidden></span>
+          <span class="changed" id="c-${f.key}" hidden></span>
+        </div>
+      </div>`;
+  }
+
+  document.getElementById("groups").innerHTML = GROUPS.map(g => `
+    <section class="panel" aria-labelledby="g-${g.id}">
+      <div class="panel-head"><div><h2 id="g-${g.id}">${g.title}</h2><p class="panel-sub">${g.sub}</p></div></div>
+      <form data-group="${g.id}" novalidate>
+        ${g.callout || ""}
+        ${g.fields.map(fieldHtml).join("")}
+        <div class="set-actions">
+          <span class="dirty-note" id="n-${g.id}">Pakeitimų nėra</span>
+          <button class="btn btn-ghost btn-sm" type="button" data-reset="${g.id}" disabled>Atkurti</button>
+          <button class="btn btn-primary btn-sm" type="submit" disabled>Išsaugoti</button>
+        </div>
+      </form>
+    </section>`).join("");
+
+  function groupState(g) {
+    const changes = [], errors = [];
+    g.fields.forEach(f => {
+      const inp = document.getElementById(`f-${f.key}`);
+      const v = parseVal(f, inp.value);
+      const cur = SETTINGS[f.key].value;
+      let err = "";
+      if (inp.value.trim() === "" || Number.isNaN(v)) err = "Įveskite skaičių.";
+      else if (v < f.min || v > f.max) err = `Leistina nuo ${fmtVal(f, f.min)} iki ${fmtVal(f, f.max)} ${f.unit}.`;
+      else if (!f.decimal && !Number.isInteger(v)) err = "Įveskite sveikąjį skaičių.";
+      if (err) errors.push({ f, inp, err });
+      else if (v !== cur) changes.push({ f, from: cur, to: v });
+    });
+    return { changes, errors };
+  }
+
+  function refresh(g, showErrors) {
+    const { changes, errors } = groupState(g);
+    g.fields.forEach(f => {
+      const e = errors.find(x => x.f === f);
+      const inp = document.getElementById(`f-${f.key}`);
+      const errEl = document.getElementById(`e-${f.key}`);
+      const chEl = document.getElementById(`c-${f.key}`);
+      if (e && showErrors) { inp.setAttribute("aria-invalid", "true"); errEl.textContent = e.err; errEl.hidden = false; }
+      else if (!e) { inp.removeAttribute("aria-invalid"); errEl.hidden = true; }
+      const c = changes.find(x => x.f === f);
+      chEl.hidden = !c;
+      if (c) chEl.textContent = `Buvo ${fmtVal(f, c.from)} ${f.unit}`;
+    });
+    const form = document.querySelector(`form[data-group="${g.id}"]`);
+    const dirty = changes.length > 0 || errors.length > 0;
+    form.querySelector('[type="submit"]').disabled = !dirty;
+    form.querySelector("[data-reset]").disabled = !dirty;
+    document.getElementById(`n-${g.id}`).textContent = changes.length ? `Neišsaugota: ${changes.length}` : "Pakeitimų nėra";
+    return { changes, errors };
+  }
+
+  GROUPS.forEach(g => {
+    const form = document.querySelector(`form[data-group="${g.id}"]`);
+    form.addEventListener("input", () => refresh(g, false));
+    form.addEventListener("focusout", () => refresh(g, true));
+    form.querySelector("[data-reset]").addEventListener("click", () => {
+      g.fields.forEach(f => { document.getElementById(`f-${f.key}`).value = fmtVal(f, SETTINGS[f.key].value); });
+      refresh(g, true);
+    });
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const { changes, errors } = refresh(g, true);
+      if (errors.length) { errors[0].inp.focus(); return; }
+      if (!changes.length) return;
+      A.confirmAction({
+        title: `Išsaugoti: ${g.title.toLowerCase()}?`,
+        body: `
+          <table class="diff-table">
+            <thead><tr><th scope="col">Nustatymas</th><th scope="col">Buvo</th><th scope="col">Bus</th></tr></thead>
+            <tbody>${changes.map(c => `<tr><td>${c.f.label}</td><td class="old tabular">${fmtVal(c.f, c.from)} ${c.f.unit}</td><td class="new tabular">${fmtVal(c.f, c.to)} ${c.f.unit}</td></tr>`).join("")}</tbody>
+          </table>
+          <p class="muted" style="margin-top:12px">Pakeitimai įsigalios iš karto.</p>`,
+        reason: true, reasonPlaceholder: "Pvz., AGATA valdybos sprendimas 2026-12-05",
+        confirmLabel: "Išsaugoti",
+        onConfirm: reason => {
+          const now = A.nowStamp();
+          changes.forEach(c => {
+            SETTINGS[c.f.key] = { ...SETTINGS[c.f.key], value: c.to, updated: TODAY, by: ADMIN.name };
+            AUDIT.unshift({ time: now, admin: ADMIN.name, action: "Pakeitė nustatymą", object: "nustatymai", target: c.f.label, targetHref: "settings.html", from: `${fmtVal(c.f, c.from)}`, to: `${fmtVal(c.f, c.to)}`, reason });
+            document.getElementById(`m-${c.f.key}`).textContent = `Paskutinį kartą keitė ${ADMIN.name}, ${TODAY}`;
+          });
+          refresh(g, false);
+          A.toast(changes.length === 1 ? "Nustatymas išsaugotas" : `Išsaugota nustatymų: ${changes.length}`, { audit: true, href: "audit.html?object=nustatymai" });
+        },
+      });
+    });
+  });
+
+  /* same guard as the home page editor: leaving with unsaved values asks first */
+  const anyDirty = () => GROUPS.some(g => { const st = groupState(g); return st.changes.length || st.errors.length; });
+  window.addEventListener("beforeunload", e => { if (anyDirty()) { e.preventDefault(); e.returnValue = ""; } });
+</script>
+</body>
+</html>

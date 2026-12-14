@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pakartot.lt mockups — design &amp; accessibility critique</title>
+<style>
+  :root {
+    --ink: #1b1726; --ink-2: #4a4458; --ink-3: #6b6578;
+    --paper: #fbfaf7; --card: #ffffff; --rule: #e4e0d8; --tint: #f3f0ea;
+    --accent: #0b7d72; --accent-bg: #e3f4f1;
+    --p0: #a3122f; --p0-bg: #fbe7eb;
+    --p1: #8a4b00; --p1-bg: #fdf0dc;
+    --p2: #2f4d8a; --p2-bg: #e6edfa;
+    --p3: #4f5a52; --p3-bg: #eceee9;
+    --ok: #1d6b3a; --ok-bg: #e4f3e9;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 24px; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--sans); }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  .skip { position: absolute; left: -9999px; top: 0; background: var(--ink); color: #fff; padding: 8px 14px; z-index: 10; }
+  .skip:focus { left: 12px; top: 12px; }
+  code { font: 0.86em var(--mono); background: var(--tint); padding: 1px 5px; border-radius: 4px; }
+
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 56px; max-width: 1280px; margin: 0 auto; padding: 48px 32px 96px; }
+  nav.toc { position: sticky; top: 24px; align-self: start; font-size: 14px; }
+  nav.toc p { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--ink-3); margin: 0 0 10px; }
+  nav.toc ol { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--rule); }
+  nav.toc li a { display: block; padding: 5px 0 5px 14px; color: var(--ink-2); text-decoration: none; }
+  nav.toc li a:hover { color: var(--accent); }
+  @media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 28px 18px 72px; } nav.toc { position: static; } }
+
+  header.hero { border-bottom: 1px solid var(--rule); padding-bottom: 32px; margin-bottom: 40px; }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+  h1 { font: 700 clamp(32px, 4.6vw, 50px)/1.08 var(--serif); margin: 0 0 16px; letter-spacing: -0.01em; }
+  h2 { font: 700 30px/1.2 var(--serif); margin: 64px 0 16px; padding-top: 8px; }
+  h3 { font-size: 19px; margin: 32px 0 10px; }
+  h4 { font-size: 16px; margin: 20px 0 6px; }
+  .lede { font-size: 19px; color: var(--ink-2); max-width: 70ch; margin: 0; }
+  p, li { max-width: 78ch; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 22px; font-size: 14px; color: var(--ink-3); }
+  .meta strong { color: var(--ink); font-weight: 600; }
+
+  .score-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 32px 0 0; }
+  .stat { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; }
+  .stat .n { font: 700 34px/1 var(--serif); display: block; }
+  .stat .l { font-size: 13px; color: var(--ink-3); }
+  @media (max-width: 700px) { .score-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 14px 0 8px; background: var(--card); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  caption { text-align: left; font-size: 13px; color: var(--ink-3); padding: 0 0 8px; caption-side: top; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+  th { background: var(--tint); font-weight: 650; font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 700; }
+  .table-scroll { overflow-x: auto; }
+
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; letter-spacing: .02em; }
+  .p0 { background: var(--p0-bg); color: var(--p0); } .p1 { background: var(--p1-bg); color: var(--p1); }
+  .p2 { background: var(--p2-bg); color: var(--p2); } .p3 { background: var(--p3-bg); color: var(--p3); }
+  .ok { background: var(--ok-bg); color: var(--ok); }
+
+  .issue { background: var(--card); border: 1px solid var(--rule); border-left: 5px solid var(--ink-3); border-radius: 8px; padding: 20px 24px; margin: 18px 0; }
+  .issue.sev-p0 { border-left-color: var(--p0); } .issue.sev-p1 { border-left-color: var(--p1); } .issue.sev-p2 { border-left-color: var(--p2); }
+  .issue h3 { margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .issue dl { margin: 0; display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 16px; }
+  .issue dt { font-weight: 650; font-size: 14px; color: var(--ink-3); }
+  .issue dd { margin: 0; }
+  .issue dd ul { margin: 0; padding-left: 18px; }
+  @media (max-width: 640px) { .issue dl { grid-template-columns: minmax(0, 1fr); } .issue dt { margin-top: 6px; } }
+
+  .callout { background: var(--accent-bg); border-radius: 8px; padding: 14px 18px; margin: 18px 0; }
+  .callout.warn { background: var(--p1-bg); }
+
+  .screen { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 22px 24px; margin: 22px 0; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; }
+  .screen h3 { margin-top: 0; }
+  .screen ul { padding-left: 18px; margin: 0; }
+  .screen li { margin-bottom: 6px; }
+  .shots { display: flex; flex-direction: column; gap: 10px; }
+  .shots a { display: block; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; max-height: 220px; background: #0b0517; }
+  .shots img { width: 100%; display: block; }
+  .shots span { font-size: 12px; color: var(--ink-3); }
+  @media (max-width: 800px) { .screen { grid-template-columns: minmax(0, 1fr); } .shots { flex-direction: row; } .shots > div { flex: 1; } }
+
+  .personas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .persona { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 18px 20px; }
+  .persona h3 { margin-top: 0; font-size: 17px; }
+  .persona ul { padding-left: 18px; margin: 0; font-size: 14.5px; }
+  @media (max-width: 1000px) { .personas { grid-template-columns: minmax(0, 1fr); } }
+
+  .qgroup { margin: 26px 0; }
+  .qgroup h3 { display: flex; align-items: center; gap: 10px; }
+  ol.questions { counter-reset: q var(--start, 0); list-style: none; padding: 0; margin: 0; }
+  ol.questions li { counter-increment: q; position: relative; padding: 12px 16px 12px 58px; background: var(--card); border: 1px solid var(--rule); border-radius: 8px; margin-bottom: 8px; max-width: none; }
+  ol.questions li::before { content: "Q" counter(q); position: absolute; left: 14px; top: 12px; font: 700 13px var(--mono); color: var(--accent); }
+  ol.questions li small { display: block; color: var(--ink-3); margin-top: 4px; font-size: 13px; }
+
+  .checklist { list-style: none; padding: 0; }
+  .checklist li { padding: 8px 0; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 12px; max-width: none; }
+  .journey { list-style: none; padding: 0; border-left: 3px solid var(--rule); margin-left: 6px; }
+  .journey li { padding: 4px 0 14px 20px; position: relative; }
+  .journey li::before { content: ""; position: absolute; left: -8px; top: 11px; width: 13px; height: 13px; border-radius: 50%; background: var(--ink-3); border: 3px solid var(--paper); }
+  .journey li.peak::before { background: var(--ok); } .journey li.valley::before { background: var(--p0); }
+  footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-3); }
+  @media print { nav.toc { display: none; } .layout { display: block; } .issue, .screen, .persona { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to report</a>
+<div class="layout">
+  <nav class="toc" aria-label="Report sections">
+    <p>Contents</p>
+    <ol>
+      <li><a href="#summary">Summary</a></li>
+      <li><a href="#scores">Heuristic scores</a></li>
+      <li><a href="#specificity">Design specificity</a></li>
+      <li><a href="#priority">Priority issues</a></li>
+      <li><a href="#a11y">Accessibility audit</a></li>
+      <li><a href="#screens">Screen by screen</a></li>
+      <li><a href="#personas">Persona red flags</a></li>
+      <li><a href="#load">Cognitive load</a></li>
+      <li><a href="#journey">Emotional journey</a></li>
+      <li><a href="#questions">Questions for the team</a></li>
+      <li><a href="#minor">Minor observations</a></li>
+      <li><a href="#evidence">Detector evidence</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+    <header class="hero">
+      <p class="eyebrow">Impeccable critique · workshop mockups</p>
+      <h1>Pakartot.lt: a strong brand surface on top of a player that keyboard users can't operate</h1>
+      <p class="lede">I reviewed all eight screens (launcher, home, search, album, artist, playlist, profile and subscription) at desktop (1440 px) and mobile (390 px) widths, with keyboard passes and computed accessibility checks. Colour contrast is excellent everywhere. What fails is mostly structural: interactive semantics, hidden dialogs that still take focus, layout overflow with long Lithuanian titles, and a payment flow that isn't trustworthy yet.</p>
+      <div class="meta">
+        <span><strong>Method:</strong> dual-agent (A: design review · B: detector + browser evidence)</span>
+        <span><strong>Date:</strong> 27 Nov 2026</span>
+        <span><strong>Source:</strong> <code>Pakartot-dizainas/*.html</code></span>
+        <span><strong>Role tested:</strong> all four, default <code>klausytojas</code></span>
+      </div>
+      <div class="score-strip" role="list">
+        <div class="stat" role="listitem"><span class="n">19/40</span><span class="l">Nielsen heuristics: “Poor” band, typical for an early prototype</span></div>
+        <div class="stat" role="listitem"><span class="n">2</span><span class="l">P0 blockers, both keyboard and screen reader</span></div>
+        <div class="stat" role="listitem"><span class="n">0</span><span class="l">Text contrast failures across every screen and width</span></div>
+        <div class="stat" role="listitem"><span class="n">27</span><span class="l">Open questions for the design team</span></div>
+      </div>
+    </header>
+
+    <section id="summary" aria-labelledby="h-summary">
+      <h2 id="h-summary">Summary</h2>
+      <p><strong>What works.</strong> The brand layer is disciplined and accessible. AGATA tokens with Lithuanian names, Archivo Black headings and a real Lithuanian catalogue all hold up. All text passes contrast, the <code>:focus-visible</code> ring is clearly visible, and the mobile full-screen player is the emotional high point.</p>
+      <p><strong>What doesn't.</strong> The core task, playing a track, can't be done from the keyboard. Closed dialogs leave invisible controls in the tab order. The structure underneath is a generic streaming template that hardly expresses the one thing only Pakartot has: a century-deep Lithuanian archive owned by a rights society.</p>
+      <p><strong>Biggest opportunity.</strong> Make the archive the product. Browsing by era, credits and provenance would make this unmistakably Pakartot, not one more Spotify-shaped app.</p>
+    </section>
+
+    <section id="scores" aria-labelledby="h-scores">
+      <h2 id="h-scores">Heuristic scores</h2>
+      <p>Each heuristic is scored 0–4, where 4 means genuinely excellent. Since these are mockups, I scored what is shown; states that simply aren't designed yet count against the score.</p>
+      <div class="table-scroll">
+      <table>
+        <caption>Nielsen's 10 usability heuristics</caption>
+        <thead><tr><th scope="col">#</th><th scope="col">Heuristic</th><th scope="col">Score</th><th scope="col">Key issue</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Visibility of system status</td><td class="num">2</td><td>The play button's label is always “Groti / pristabdyti”. Track changes aren't announced, the mini-player cover link stays on the first album, and there's no loading or buffering state.</td></tr>
+          <tr><td>2</td><td>Match with the real world</td><td class="num">3</td><td>Natural Lithuanian copy, but requirement codes (SV-25, SV-38) and admin notes (“kaina keičiama AGATA nustatymuose”) leak into the UI.</td></tr>
+          <tr><td>3</td><td>User control &amp; freedom</td><td class="num">2</td><td>Esc closes the modal and the player sheet. Cancelling auto-renewal has no confirmation or undo, and the visitor walls only offer “Grįžti į pradžią”.</td></tr>
+          <tr><td>4</td><td>Consistency &amp; standards</td><td class="num">2</td><td>“Grojaraščiai” in the nav but “Sąrašai” in the tab bar. Subscription has no nav icons or active state. One icon means both “add to playlist” and “copy playlist”.</td></tr>
+          <tr><td>5</td><td>Error prevention</td><td class="num">1</td><td>“Patvirtinti mokėjimą” succeeds with empty fields and the consent box unticked. The coupon field accepts any string.</td></tr>
+          <tr><td>6</td><td>Recognition over recall</td><td class="num">3</td><td>Labelled nav and clear section headers; the icon-only actions are conventional.</td></tr>
+          <tr><td>7</td><td>Flexibility &amp; efficiency</td><td class="num">1</td><td>Search is diacritic-sensitive and doesn't search track titles. No keyboard shortcuts. Seek and volume are mouse-only.</td></tr>
+          <tr><td>8</td><td>Aesthetic &amp; minimalist design</td><td class="num">3</td><td>A restrained, confident surface, diluted by prototype chrome and uneven cover sizes.</td></tr>
+          <tr><td>9</td><td>Error recognition &amp; recovery</td><td class="num">1</td><td>No designed states for a declined card, an invalid coupon or a network error. Empty search has no hint about diacritics.</td></tr>
+          <tr><td>10</td><td>Help &amp; documentation</td><td class="num">1</td><td>The only help is a footer <code>mailto:</code>, and visitors don't see the footer. No FAQ, cancellation help or pricing terms.</td></tr>
+          <tr><th scope="row" colspan="2">Total</th><td class="num">19/40</td><td>Poor (12–19). Expected for a workshop prototype, but the P0s need fixing before this is user-tested.</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <section id="specificity" aria-labelledby="h-spec">
+      <h2 id="h-spec">Design specificity verdict</h2>
+      <p><strong>Partly authored, with a borrowed skeleton.</strong> The identity layer belongs to this product:</p>
+      <ul>
+        <li>AGATA brand tokens kept verbatim (<code>--bedugne</code>, <code>--srove</code>, <code>--gelme</code>)</li>
+        <li>the “spotlight” wedge</li>
+        <li>uppercase Archivo Black headings</li>
+        <li>a real catalogue (GJan, Kernagis 75, Okata, “Vai tu rūta rūta”)</li>
+      </ul>
+      <p>The structure, though, is the generic streaming template: cover rails, a 5-column grid, “Savaitės TOP”, a bottom player bar, a pill tab bar and a heart button. Rename the tokens and this could be any music app.</p>
+      <p>What's missing is the thing only Pakartot has: <em>“Šimtas metų lietuviškos muzikos”</em>, an archive run by a rights association. There's no browsing by decade or era, no recording credits, no label or rights-holder metadata and no liner notes. The Kernagis tribute playlist is the only sign of archival depth.</p>
+      <p>The spotlight wedge is also used as the fallback for every missing cover (singles, user playlists, recently played, search results). As a result the brand mark reads as “image missing”.</p>
+      <div class="callout">
+        <p><strong>Where the detector agrees and disagrees.</strong> The automated scan found <strong>15 warnings</strong>. Fourteen are <code>gray-on-color</code> (#cccccc text on #160734/#170a38), but those pairs measure 11.5–11.7:1, so for legibility they are false positives. That gray is the brandbook token <code>--rukas</code>. The fifteenth, <code>flat-type-hierarchy</code> on <code>index.html</code>, is partly real: the h2 eyebrow (12 px) renders smaller than the h3 cards (16 px).</p>
+        <p>The detector missed everything that matters most here: keyboard operability, focus order and overflow. Those came from the manual and browser passes.</p>
+      </div>
+      <p class="callout warn"><strong>Visual overlays:</strong> not available. Injecting the live overlay script was blocked by this session's permission mode, so no overlay is visible in a browser tab. All the browser evidence below comes from computed measurements and real Tab and Enter presses.</p>
+    </section>
+
+    <section id="priority" aria-labelledby="h-priority">
+      <h2 id="h-priority">Priority issues</h2>
+      <p>The five problems with the most impact, in order. P0 blocks a task completely; P1 must be fixed before release; P2 should be fixed in the next pass.</p>
+
+      <article class="issue sev-p0">
+        <h3><span class="pill p0">P0</span> Keyboard and screen-reader users can't play music</h3>
+        <dl>
+          <dt>What</dt><dd>
+            <ul>
+              <li>Track rows are <code>&lt;div tabindex="0"&gt;</code> with click handlers only (<code>home.html:294</code>, <code>album.html:332</code>, <code>playlist.html:251</code>, <code>app.js:332–346</code>). Both assessments confirmed that Enter and Space do nothing.</li>
+              <li>The rows have no role or accessible name.</li>
+              <li>Seek (<code>.player-progress-track</code>) and volume (<code>.volume-track</code>) are click-only divs.</li>
+              <li>The play/pause label never changes, and there's no <code>aria-pressed</code>.</li>
+            </ul>
+          </dd>
+          <dt>Why it matters</dt><dd>Playing music is the product's core task. This fails WCAG 2.1.1, 4.1.2 and 1.3.1, and the European Accessibility Act now covers consumer streaming and e-commerce services.</dd>
+          <dt>Fix</dt><dd>
+            <ul>
+              <li>Make each row's play action a real <code>&lt;button&gt;</code> named “Groti: ‹pavadinimas› – ‹atlikėjas›”.</li>
+              <li>Toggle the play button's label between “Groti” and “Pristabdyti”.</li>
+              <li>Build seek and volume as <code>&lt;input type="range"&gt;</code> or <code>role="slider"</code>, with <code>aria-valuetext</code> such as “1:02 iš 3:33”.</li>
+              <li>Add an <code>aria-live="polite"</code> now-playing line.</li>
+            </ul>
+          </dd>
+          <dt>Command</dt><dd><code>/impeccable harden</code></dd>
+        </dl>
+      </article>
+
+      <article class="issue sev-p0">
+        <h3><span class="pill p0">P0</span> Hidden dialogs stay in the tab order</h3>
+        <dl>
+          <dt>What</dt><dd>
+            <ul>
+              <li>The closed paywall modal is hidden only with <code>opacity:0; pointer-events:none</code> plus <code>aria-hidden="true"</code>. Its controls still receive focus: 4 invisible tab stops on home and 9 on album.</li>
+              <li>On mobile, the closed expanded player (<code>translateY(100%)</code>) leaves 7 off-screen controls tabbable.</li>
+              <li>Opening the player sheet doesn't move focus into it. Neither dialog traps focus or returns it to the control that opened it.</li>
+            </ul>
+          </dd>
+          <dt>Why it matters</dt><dd>Keyboard users lose track of where they are, and screen readers announce controls that “don't exist”. Focusable content inside <code>aria-hidden</code> is an ARIA violation (WCAG 2.4.3, 2.4.7, 4.1.2).</dd>
+          <dt>Fix</dt><dd>Use native <code>&lt;dialog&gt;</code>, or add <code>inert</code> or <code>visibility:hidden</code> when closed. Move focus in on open, trap it while open, and restore it to the trigger on close.</dd>
+          <dt>Command</dt><dd><code>/impeccable harden</code></dd>
+        </dl>
+      </article>
+
+      <article class="issue sev-p1">
+        <h3><span class="pill p1">P1</span> Long Lithuanian titles break grids and cause mobile overflow</h3>
+        <dl>
+          <dt>What</dt><dd>
+            <ul>
+              <li><code>.card-title{white-space:nowrap}</code> sits inside <code>repeat(n,1fr)</code> grids with no <code>min-width:0</code>, so long titles widen their columns.</li>
+              <li>On home at 390 px, covers alternate between 104 px and 198 px wide. On desktop the Kernagis card is 241 px while its neighbours are 190 px.</li>
+              <li>Page-level horizontal scroll at 390 px: subscription +79 px (<code>.sub-grid</code>), album +34 px (“Neprieinama” badge), home +7 px.</li>
+              <li>The expanded player sheet is 409 px wide, which clips the share and heart buttons.</li>
+            </ul>
+          </dd>
+          <dt>Why it matters</dt><dd>Lithuanian titles run long and carry diacritics. The layout has to be built for real data, not short English placeholders. This also fails reflow (WCAG 1.4.10).</dd>
+          <dt>Fix</dt><dd>Use <code>minmax(0,1fr)</code>, add <code>min-width:0</code> on cards and <code>.sub-grid</code> children, and clamp titles to 2 lines. Then retest with the longest titles in the catalogue.</dd>
+          <dt>Command</dt><dd><code>/impeccable layout</code>, then <code>/impeccable adapt</code></dd>
+        </dl>
+      </article>
+
+      <article class="issue sev-p1">
+        <h3><span class="pill p1">P1</span> The subscription and payment flow is unsafe and untrustworthy</h3>
+        <dl>
+          <dt>What</dt><dd>
+            <ul>
+              <li>The <code>&lt;label&gt;</code> elements aren't associated with their inputs (<code>subscription.html:81–85</code>), and the coupon field has no label at all.</li>
+              <li>No <code>autocomplete="cc-*"</code> or <code>inputmode</code>, and the expiry placeholder “MM/MM” is ambiguous.</li>
+              <li>Payment goes through with empty fields and the consent box unticked.</li>
+              <li>Success and coupon feedback aren't announced.</li>
+              <li>Customer-facing copy says AGATA can change the price at any time.</li>
+              <li>On mobile there's no tab bar and the page overflows sideways.</li>
+            </ul>
+          </dd>
+          <dt>Why it matters</dt><dd>This is the moment the user hands over money. EU and Lithuanian auto-renewal rules require clear renewal terms, and “Kainą bet kada gali keisti” undermines trust right at the decision. It fails WCAG 1.3.1, 1.3.5, 3.3.2 and 4.1.3.</dd>
+          <dt>Fix</dt><dd>
+            <ul>
+              <li>Add an order summary: today's charge, renewal date and how to cancel.</li>
+              <li>Decide between a Paysera redirect and an embedded form; the current page says both.</li>
+              <li>Add inline validation, plus declined-card and 3-D Secure states.</li>
+              <li>Collapse the coupon into a “Turite kuponą?” disclosure.</li>
+              <li>Remove the admin copy.</li>
+            </ul>
+          </dd>
+          <dt>Command</dt><dd><code>/impeccable clarify</code> + <code>/impeccable harden</code></dd>
+        </dl>
+      </article>
+
+      <article class="issue sev-p2">
+        <h3><span class="pill p2">P2</span> Visitors get no taste of the product and hit dead ends</h3>
+        <dl>
+          <dt>What</dt><dd>
+            <ul>
+              <li>The visitor home is a hero with no music, no covers and no footer, so the privacy and terms links are hidden from exactly the people deciding whether to register.</li>
+              <li>The nav still offers Paieška, Grojaraščiai and Profilis, and each leads to a wall whose only action is “Grįžti į pradžią”.</li>
+              <li>“Prisijungti” and “Registruotis” link to <code>#</code>.</li>
+              <li>“Rodyti visus” opens a single playlist, because there is no playlist index.</li>
+            </ul>
+          </dd>
+          <dt>Why it matters</dt><dd>The first impression promises a century of music and then delivers nothing. A first-time visitor loops between walls.</dd>
+          <dt>Fix</dt><dd>
+            <ul>
+              <li>Show a teaser: a cover wall, previews or the Kernagis archive story.</li>
+              <li>Put “Prisijungti” on every wall.</li>
+              <li>Always show the footer.</li>
+              <li>Design a Grojaraščiai index.</li>
+            </ul>
+          </dd>
+          <dt>Command</dt><dd><code>/impeccable onboard</code> + <code>/impeccable shape</code></dd>
+        </dl>
+      </article>
+    </section>
+
+    <section id="a11y" aria-labelledby="h-a11y">
+      <h2 id="h-a11y">Accessibility audit</h2>
+      <p>The audit targets WCAG 2.2 AA. Findings come from computed browser measurements, real keyboard testing and a source review.</p>
+      <div class="callout"><p><strong>The good news first.</strong> I found <strong>zero text-contrast failures</strong> on any screen at either width. <code>html lang="lt"</code> is set everywhere. No image is missing an <code>alt</code> attribute. There are no <code>outline:none</code> overrides, and the global <code>:focus-visible</code> ring (2 px <code>#16f3dd</code>, 14.5:1) is visible on all of the first 25 tab stops I tested.</p></div>
+
+      <div class="table-scroll">
+      <table>
+        <caption>Accessibility findings, ordered by severity</caption>
+        <thead><tr><th scope="col">Sev.</th><th scope="col">Finding</th><th scope="col">WCAG</th><th scope="col">Where</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill p0">Critical</span></td><td>Track rows are focusable divs that respond only to clicks; Enter and Space are dead</td><td>2.1.1, 4.1.2</td><td>home, album, playlist</td></tr>
+          <tr><td><span class="pill p0">Critical</span></td><td>Seek and volume are non-focusable divs with no slider semantics</td><td>2.1.1, 4.1.2</td><td>every app page</td></tr>
+          <tr><td><span class="pill p0">Critical</span></td><td>The closed paywall and expanded player stay focusable inside <code>aria-hidden</code></td><td>2.4.3, 4.1.2</td><td>home (4 stops), album (9), mobile sheet (7)</td></tr>
+          <tr><td><span class="pill p1">Serious</span></td><td>Dialogs don't move focus in (sheet), trap it, or return it on close</td><td>2.4.3</td><td>modal, expanded player</td></tr>
+          <tr><td><span class="pill p1">Serious</span></td><td>Payment and coupon inputs have no programmatic label</td><td>1.3.1, 3.3.2, 4.1.2</td><td>subscription.html:81–85, 101</td></tr>
+          <tr><td><span class="pill p1">Serious</span></td><td>State isn't exposed: play/pause label never changes; no <code>aria-pressed</code> or <code>aria-selected</code> on like, role switch, profile tabs or avatar picker; no <code>aria-current</code> in nav</td><td>4.1.2</td><td>all</td></tr>
+          <tr><td><span class="pill p1">Serious</span></td><td>Track changes, search results, coupon and payment feedback aren't announced (no live regions)</td><td>4.1.3</td><td>player, search, subscription</td></tr>
+          <tr><td><span class="pill p1">Serious</span></td><td>The mini-player cover link has no accessible name (<code>&lt;a&gt;&lt;img alt=""&gt;</code>)</td><td>2.4.4, 4.1.2</td><td>every app page (home.html:145)</td></tr>
+          <tr><td><span class="pill p2">Moderate</span></td><td>No visible h1 on home for logged-in roles or on profile (hidden role-gated h1s); no skip link; no player landmark</td><td>1.3.1, 2.4.1</td><td>home, profile, all</td></tr>
+          <tr><td><span class="pill p2">Moderate</span></td><td>The now-playing row is shown only by cyan text. Locked and 18+ rows rely on grey text and an unlabelled lock icon, with no <code>aria-disabled</code></td><td>1.4.1, 1.1.1</td><td>album, playlist</td></tr>
+          <tr><td><span class="pill p2">Moderate</span></td><td>A focused row can sit entirely under the fixed 72 px player bar (needs <code>scroll-padding-bottom</code>)</td><td>2.4.11</td><td>home TOP list</td></tr>
+          <tr><td><span class="pill p2">Moderate</span></td><td>Non-text contrast: input borders ≈1.8:1, progress rail 1.2:1, volume rail 1.35:1</td><td>1.4.11</td><td>search, subscription, player</td></tr>
+          <tr><td><span class="pill p2">Moderate</span></td><td>Horizontal scroll at 390 px</td><td>1.4.10</td><td>subscription, album, home, player sheet</td></tr>
+          <tr><td><span class="pill p2">Moderate</span></td><td>No <code>autocomplete</code> on card and name fields</td><td>1.3.5</td><td>subscription</td></tr>
+          <tr><td><span class="pill p3">Minor</span></td><td>No <code>prefers-reduced-motion</code> handling anywhere: 7 transitions including a 0.32 s sheet slide, hover lifts and a progress bar that updates every second</td><td>2.3.3 (AAA), 2.2.2</td><td>styles.css</td></tr>
+          <tr><td><span class="pill p3">Minor</span></td><td>Text below 12 px: <code>.brand-tag</code> 10 px, badges 11 px, tab-bar labels 11 px, player time 11.5 px</td><td>best practice</td><td>all</td></tr>
+          <tr><td><span class="pill p3">Minor</span></td><td>Targets under 24 px: footer links (20 px high), “Rodyti visus” 91×20, album artist link 33×18, consent checkbox 18×18. Row actions are 36×36, which passes AA but is small for touch</td><td>2.5.8</td><td>all</td></tr>
+          <tr><td><span class="pill p3">Minor</span></td><td>Avatar has <code>title="Profilis"</code> but its accessible name is “K”; avatar options are named “1 variantas… 6 variantas”</td><td>2.5.3</td><td>topbar, profile</td></tr>
+          <tr><td><span class="pill p3">Minor</span></td><td>English titles (“Blue Lights”, “You &amp; I”) have no <code>lang="en"</code>. This is arguably exempt for proper names</td><td>3.1.2</td><td>catalogue</td></tr>
+          <tr><td><span class="pill p3">Minor</span></td><td><code>index.html</code> has no landmarks; its brand SVG lacks <code>aria-hidden</code></td><td>1.3.1</td><td>index</td></tr>
+          <tr><td><span class="pill ok">OK</span></td><td>Cover <code>alt=""</code> next to a visible title is correct decorative usage; album and playlist hero covers have good alt text</td><td>1.1.1</td><td>all</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h3>Measured contrast (text)</h3>
+      <div class="table-scroll">
+      <table>
+        <caption>Token pairs on the four main surfaces (#070212 / #11082b / #160734 / #170a38)</caption>
+        <thead><tr><th scope="col">Foreground</th><th scope="col">Ratios</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><td><code>--fg</code> #ffffff</td><td>20.5 on bg</td><td><span class="pill ok">AAA</span></td></tr>
+          <tr><td><code>--muted</code> / <code>--rukas</code> #cccccc</td><td>12.74 / 11.96 / 11.74 / 11.50</td><td><span class="pill ok">AAA</span></td></tr>
+          <tr><td><code>--muted-2</code> #8d88a0</td><td>6.00 / 5.64 / 5.53 / 5.42</td><td><span class="pill ok">AA</span></td></tr>
+          <tr><td><code>--accent</code> #16f3dd</td><td>14.5 on bg</td><td><span class="pill ok">AAA</span></td></tr>
+          <tr><td><code>--danger-fg</code> #ff6b85</td><td>≥ 6.77</td><td><span class="pill ok">AA</span></td></tr>
+          <tr><td>white on <code>--danger</code> #c2203f</td><td>5.88</td><td><span class="pill ok">AA</span></td></tr>
+          <tr><td><code>--muted-2</code> on <code>--paslaptis</code> #520043</td><td>4.28</td><td><span class="pill p2">Guard</span> Not used for text today; keep it that way</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <section id="screens" aria-labelledby="h-screens">
+      <h2 id="h-screens">Screen by screen</h2>
+      <p>Select a thumbnail to open the full screenshot. Mobile full-page captures show the fixed player mid-page; that's a capture artefact, not a layout bug.</p>
+
+      <article class="screen">
+        <div>
+          <h3>index.html: launcher</h3>
+          <ul>
+            <li>An honest scope note, and a correct h1 → h2 → h3 structure.</li>
+            <li>The detector's flat-hierarchy warning is partly real: the 12 px h2 eyebrows render smaller than the 16 px h3 cards.</li>
+            <li>No landmarks, and the brand SVG lacks <code>aria-hidden</code>.</li>
+            <li>There are no links to the visitor state or the mobile player variant, so reviewers have to discover the role switch themselves.</li>
+            <li>The card hover lift has no reduced-motion guard.</li>
+          </ul>
+        </div>
+        <div class="shots">
+          <div><a href="screens/index-desktop.jpg"><img src="screens/index-desktop.jpg" alt="Launcher, desktop"></a><span>Desktop</span></div>
+          <div><a href="screens/index-mobile.jpg"><img src="screens/index-mobile.jpg" alt="Launcher, mobile"></a><span>Mobile</span></div>
+        </div>
+      </article>
+
+      <article class="screen">
+        <div>
+          <h3>home.html</h3>
+          <ul>
+            <li>No visible h1 for the registered, listener and PRO roles; the hero h1 is visitor-only.</li>
+            <li>Cover sizes change with title length: the Kernagis card is noticeably larger than its neighbours.</li>
+            <li>“Savaitės TOP” rows can't be operated from the keyboard, and their “Pridėti į grojaraštį” buttons do nothing.</li>
+            <li>“Rodyti visus” goes to one playlist or an empty search, and singles link to <code>#</code>.</li>
+            <li>Hero copy for visitors leaks an admin note about price changes.</li>
+            <li>Prototype chrome (the role switch's accent pill) outranks the page's real primary action.</li>
+          </ul>
+        </div>
+        <div class="shots">
+          <div><a href="screens/home-desktop.jpg"><img src="screens/home-desktop.jpg" alt="Home, listener role, desktop"></a><span>Listener, desktop</span></div>
+          <div><a href="screens/home-visitor-desktop.jpg"><img src="screens/home-visitor-desktop.jpg" alt="Home, visitor role, desktop"></a><span>Visitor, desktop</span></div>
+          <div><a href="screens/home-mobile-albums.jpg"><img src="screens/home-mobile-albums.jpg" alt="Home album grid on mobile with uneven cover widths"></a><span>Mobile album grid</span></div>
+        </div>
+      </article>
+
+      <article class="screen">
+        <div>
+          <h3>search.html</h3>
+          <ul>
+            <li><strong>Diacritic-sensitive:</strong> “sirdis” returns “Nieko nerasta”, while “širdis” finds “Deganti Širdis”. Users typing on non-LT keyboards will fail constantly. Normalise queries (NFD, then strip combining marks).</li>
+            <li>Track titles aren't searchable (“labas rytas” returns nothing).</li>
+            <li>No live region, result count or loading state.</li>
+            <li><code>autofocus</code> skips screen-reader users past the nav.</li>
+            <li>Results reuse <code>.track-row</code> styling, so they look playable but actually navigate.</li>
+            <li>There's no paywall modal on this page, so playback-gating fails silently.</li>
+          </ul>
+        </div>
+        <div class="shots">
+          <div><a href="screens/search-desktop.jpg"><img src="screens/search-desktop.jpg" alt="Search, desktop"></a><span>Desktop</span></div>
+          <div><a href="screens/search-results-mobile.jpg"><img src="screens/search-results-mobile.jpg" alt="Search results, mobile"></a><span>Results, mobile</span></div>
+        </div>
+      </article>
+
+      <article class="screen">
+        <div>
+          <h3>album.html</h3>
+          <ul>
+            <li>The header says “21 įrašas” but 11 tracks are shown, followed by demo rows numbered 22–23.</li>
+            <li>Locked rows are visual-only: no <code>aria-disabled</code>, no announced reason, and an unlabelled lock.</li>
+            <li>The “Neprieinama” badge row overflows by 34 px on mobile.</li>
+            <li>“Daugiau iš GJan” shows a playlist, not GJan releases.</li>
+            <li>The add-to-playlist modal gives no feedback (no toast or “added” state).</li>
+            <li>In the expanded player, the artist link points to the album, and the share and heart buttons are clipped.</li>
+          </ul>
+        </div>
+        <div class="shots">
+          <div><a href="screens/album-desktop.jpg"><img src="screens/album-desktop.jpg" alt="Album, desktop"></a><span>Desktop</span></div>
+          <div><a href="screens/album-mobile-expanded-player.jpg"><img src="screens/album-mobile-expanded-player.jpg" alt="Expanded player sheet on mobile"></a><span>Mobile player sheet</span></div>
+        </div>
+      </article>
+
+      <article class="screen">
+        <div>
+          <h3>artist.html</h3>
+          <ul>
+            <li>The CTA says “Groti populiariausią”, but the page has no popular-tracks list, no bio and no archive facts.</li>
+            <li>The heart button (“Pridėti prie mėgstamų”) has no pressed state or feedback.</li>
+            <li>Copy that says metadata comes from mano.agata.lt is implementation detail presented as a bio.</li>
+            <li>A single album in a 5-column grid leaves a large empty field, and that is the common case for this catalogue.</li>
+          </ul>
+        </div>
+        <div class="shots">
+          <div><a href="screens/artist-desktop.jpg"><img src="screens/artist-desktop.jpg" alt="Artist, desktop"></a><span>Desktop</span></div>
+          <div><a href="screens/artist-mobile.jpg"><img src="screens/artist-mobile.jpg" alt="Artist, mobile"></a><span>Mobile</span></div>
+        </div>
+      </article>
+
+      <article class="screen">
+        <div>
+          <h3>playlist.html</h3>
+          <ul>
+            <li>The header says “Kuruotas · 153 įrašai”, but only 10 rows are shown, with a note explaining the gap.</li>
+            <li>No curator name, date or description, even though curation is the brand's value.</li>
+            <li>“Kopijuoti grojaraštį” uses the same icon as per-track “add”, so the two are easy to confuse.</li>
+            <li>Same keyboard and colour-only now-playing issues as album. The row add buttons do nothing.</li>
+          </ul>
+        </div>
+        <div class="shots">
+          <div><a href="screens/playlist-desktop.jpg"><img src="screens/playlist-desktop.jpg" alt="Playlist, desktop"></a><span>Desktop</span></div>
+          <div><a href="screens/playlist-mobile.jpg"><img src="screens/playlist-mobile.jpg" alt="Playlist, mobile"></a><span>Mobile</span></div>
+        </div>
+      </article>
+
+      <article class="screen">
+        <div>
+          <h3>profile.html</h3>
+          <ul>
+            <li>No h1: “Kristina V.” is a styled div.</li>
+            <li>The Aktyvi / Atšaukta / Pasibaigusi switcher is a demo control styled like real tabs.</li>
+            <li>“Atšaukti automatinį pratęsimą” is a one-click destructive action with no confirmation and no explanation of the consequence.</li>
+            <li>The avatar picker offers six colours of the same “K”, and its click handler never attaches: the script queries <code>#avatar-picker</code>, but the element only has <code>data-od-id</code> (lines 157, 360).</li>
+            <li>“Atsijungti” sits under the listening history, far from “Paskyra”.</li>
+            <li>“Neseniai klausyta” rows can't be played.</li>
+          </ul>
+        </div>
+        <div class="shots">
+          <div><a href="screens/profile-desktop.jpg"><img src="screens/profile-desktop.jpg" alt="Profile, desktop"></a><span>Desktop</span></div>
+          <div><a href="screens/profile-mobile.jpg"><img src="screens/profile-mobile.jpg" alt="Profile, mobile"></a><span>Mobile</span></div>
+        </div>
+      </article>
+
+      <article class="screen">
+        <div>
+          <h3>subscription.html</h3>
+          <ul>
+            <li>Labels aren't associated with inputs, there's no autocomplete, the “MM/MM” placeholder is ambiguous, and nothing is validated (see P1).</li>
+            <li>The price card shows admin copy and “SV-25 / SV-27” codes.</li>
+            <li>There's no summary of today's charge versus the renewal date, and no receipt or invoice information.</li>
+            <li>On mobile the page has no tab bar and overflows by 79 px; the cards run off the right edge.</li>
+            <li>The success banner says “grąžinome jus…”, but the user stays on the page. Either redirect, or offer “Pradėti klausytis”.</li>
+            <li>The native consent checkbox and the WebKit search “×” are the only off-brand controls.</li>
+          </ul>
+        </div>
+        <div class="shots">
+          <div><a href="screens/subscription-desktop.jpg"><img src="screens/subscription-desktop.jpg" alt="Subscription, desktop"></a><span>Desktop</span></div>
+          <div><a href="screens/subscription-mobile.jpg"><img src="screens/subscription-mobile.jpg" alt="Subscription on mobile with cards cut off at the right edge"></a><span>Mobile overflow</span></div>
+        </div>
+      </article>
+    </section>
+
+    <section id="personas" aria-labelledby="h-personas">
+      <h2 id="h-personas">Persona red flags</h2>
+      <div class="personas">
+        <article class="persona">
+          <h3>Sam: screen reader, keyboard, low vision</h3>
+          <ul>
+            <li>Can't start any track from home, album or playlist.</li>
+            <li>Tabs into 4–9 invisible paywall controls, and 7 off-screen player controls on mobile.</li>
+            <li>Hears “link” for the mini-player cover, and “Groti / pristabdyti” whatever the state.</li>
+            <li>Locked and 18+ rows give no reason; selection in the role, tab and avatar controls is visual only.</li>
+            <li>Search results and track changes are never announced.</li>
+            <li>Focus can disappear under the fixed player bar.</li>
+          </ul>
+        </article>
+        <article class="persona">
+          <h3>Jordan: first-time visitor</h3>
+          <ul>
+            <li>The visitor home has nothing to listen to or look at, and “Registruotis nemokamai” goes to <code>#</code>.</li>
+            <li>The paywall copy (“Klausytojo rolę turintys naudotojai”) is internal role language.</li>
+            <li>The price reads “nuo 4,99 €” in one place and a flat “4,99 €” in another, and “nuo” implies tiers.</li>
+            <li>Nothing explains where a coupon comes from.</li>
+            <li>Requirement codes (SV-07, SV-38) appear in visible copy.</li>
+          </ul>
+        </article>
+        <article class="persona">
+          <h3>Casey: mobile, one-handed</h3>
+          <ul>
+            <li>Primary actions (Groti viską, the role switch, “Rodyti visus” at 91×20) sit at the top of the screen.</li>
+            <li>The 36 px add buttons sit right next to the row's tap-to-play area, so accidental play or add is likely.</li>
+            <li>In the player sheet, share and heart are clipped, and the seek bar is 5 px tall with no drag.</li>
+            <li>The subscription page is a dead end with no tab bar, and it scrolls sideways.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="load" aria-labelledby="h-load">
+      <h2 id="h-load">Cognitive load</h2>
+      <p>4 of 8 checks fail and 2 are partial, so cognitive load is <strong>high</strong>. Most of it comes from prototype chrome and the subscription page.</p>
+      <ul class="checklist">
+        <li><span class="pill p0">Fail</span><span><strong>Single focus.</strong> Every screen opens with the prototype note and a 4-way role switch whose accent pill outranks the real primary action.</span></li>
+        <li><span class="pill ok">Pass</span><span><strong>Chunking.</strong> Sections are well chunked.</span></li>
+        <li><span class="pill p1">Partial</span><span><strong>Grouping.</strong> Profile mixes account settings, the subscription state machine, avatar, playlists, history and logout in one view.</span></li>
+        <li><span class="pill p0">Fail</span><span><strong>Visual hierarchy.</strong> No h1 on home for logged-in roles or on profile. On subscription, the 46 px price competes with the form.</span></li>
+        <li><span class="pill p0">Fail</span><span><strong>One thing at a time.</strong> Card payment and the coupon carry equal weight on one page.</span></li>
+        <li><span class="pill p1">Partial</span><span><strong>Minimal choices.</strong> Several decision points exceed 4 options: profile has about 15 actions, the album header has 4 buttons plus 11 row actions, the mobile player sheet has 7 controls, and the avatar picker has 6 near-identical swatches.</span></li>
+        <li><span class="pill p0">Fail</span><span><strong>Working memory.</strong> The paywall promises to bring you back, but the subscription page doesn't say where. The coupon's duration is revealed only after you submit it.</span></li>
+        <li><span class="pill p1">Partial</span><span><strong>Progressive disclosure.</strong> “Rodomi pirmi 10 iš 153” is a note rather than a load-more pattern.</span></li>
+      </ul>
+    </section>
+
+    <section id="journey" aria-labelledby="h-journey">
+      <h2 id="h-journey">Emotional journey</h2>
+      <ol class="journey">
+        <li class="valley"><strong>Visitor entry: valley.</strong> A big promise, then nothing to hear or see. The nav leads to walls with no way to log in.</li>
+        <li class="valley"><strong>Registered: mild valley.</strong> A paywall modal interrupts at the moment of desire, worded in system language.</li>
+        <li class="peak"><strong>Listener: peak.</strong> The album page and the mobile full-screen player (blurred cover, large art, cyan play) are genuinely good.</li>
+        <li class="valley"><strong>Payment: valley at the worst moment.</strong> No order summary or trust marks. Price-change copy and a mixed Paysera/embedded-form message undermine confidence.</li>
+        <li><strong>End: flat.</strong> The success state is a banner: no “start listening” CTA, no renewal date and no receipt. Peak-end favours the player, but the money moment ends weak.</li>
+      </ol>
+    </section>
+
+    <section id="questions" aria-labelledby="h-questions">
+      <h2 id="h-questions">Questions for the design team</h2>
+      <p>These are decisions the mockups don't answer yet. Each one is tied to something observed on screen. Accessibility comes first.</p>
+
+      <div class="qgroup">
+        <h3><span class="pill p0">Accessibility</span></h3>
+        <ol class="questions">
+          <li>Will track rows become real buttons (the whole row plays), or will each row get a separate visible play button? What should a screen reader hear for a row: title, artist, duration, locked reason?<small>Today: a focusable <code>div</code>, click-only, with no name.</small></li>
+          <li>What is the spec for the seek and volume sliders: keyboard step size (5 s?), <code>aria-valuetext</code> format (“1:02 iš 3:33”)? Is volume needed on mobile at all?</li>
+          <li>Are locked and 18+ rows focusable? What is announced, and what happens on activation: an age-verification dialog, an explanation, or nothing?</li>
+          <li>Are skip links planned (“Pereiti prie turinio” / “Pereiti prie grotuvo”), and should the player be a named landmark (“Grotuvas”)?</li>
+          <li>Will motion respect <code>prefers-reduced-motion</code>, especially the progress bar that updates every second and the sheet slide?</li>
+          <li>What is the conformance target: WCAG 2.2 AA under the European Accessibility Act? Who owns the audit, and when does it happen: before or after the visual design is frozen?</li>
+          <li>Should dialogs be native <code>&lt;dialog&gt;</code> elements? What is the agreed focus behaviour on open and close for the paywall, add-to-playlist and the player sheet?</li>
+        </ol>
+      </div>
+
+      <div class="qgroup">
+        <h3><span class="pill p2">Product &amp; content</span></h3>
+        <ol class="questions" style="--start: 7">
+          <li>Will the archive promise become browsable: by decade, genre, label or archive collection, with credits (performers, recording year, rights holders)? It's AGATA's unique asset and isn't visible anywhere today.</li>
+          <li>What does a visitor get before registering: previews, a public curated playlist, an editorial story?</li>
+          <li>Is the price really “nuo 4,99 €” (are there tiers?) or a flat 4,99 €? Should customers ever see that “AGATA can change the price”?</li>
+          <li>PRO is granted only by an administrator. Who are PRO users (journalists, broadcasters, researchers?), and should PRO downloads show licence terms?</li>
+          <li>Is there a Grojaraščiai index? Where does “Rodyti visus” lead, and where do user-created playlists live compared with AGATA's?</li>
+          <li>What does the artist page show when an artist has no photo and only one release, which is the common case?</li>
+        </ol>
+      </div>
+
+      <div class="qgroup">
+        <h3><span class="pill p1">Interaction &amp; states</span></h3>
+        <ol class="questions" style="--start: 13">
+          <li>After payment, does the user land back on the exact album or track, and does playback start automatically?</li>
+          <li>Which states are still undesigned? So far I count: loading/skeleton, offline, declined card, 3-D Secure, invalid/expired/used coupon, stream error, track removed mid-play, end of queue.</li>
+          <li>Cancelling auto-renewal: is there a confirmation, a retention message and an email receipt?</li>
+          <li>Does “Pridėti į grojaraštį” give feedback (a toast or an “added” state), and can the same track be added twice?</li>
+          <li>Queue is out of scope, but prev and next are shown. What do they do with no queue?</li>
+          <li>Is the payment an embedded card form or a Paysera redirect? The page currently says both.</li>
+        </ol>
+      </div>
+
+      <div class="qgroup">
+        <h3><span class="pill p3">Responsive</span></h3>
+        <ol class="questions" style="--start: 19">
+          <li>Is the missing tab bar on mobile subscription deliberate (a focused checkout) or an omission? Either way, it needs a way back.</li>
+          <li>Do horizontal rails get scroll arrows on desktop, given <code>scrollbar-width:none</code> hides any cue?</li>
+          <li>Should the expanded player exist on tablets (768–1024 px), where the inline bar hides time and volume below 860 and 1000 px?</li>
+        </ol>
+      </div>
+
+      <div class="qgroup">
+        <h3><span class="pill ok">Localization</span></h3>
+        <ol class="questions" style="--start: 22">
+          <li>Will search match without diacritics (“sirdis”, “zalia”, “uzkuriau”)? Will transliterated or English queries work?</li>
+          <li>What is the truncation policy for long titles (“Ne bet kokia aš mergelė buvau”, “Vytautis Kernagis. 75 Metų Šviesa”): ellipsis, 2-line clamp, or a scrolling title in the player?</li>
+          <li>Have uppercase Archivo Black headings been checked with Ą Č Ę Ė Į Š Ų Ū Ž at every size? Are Ì and È in “RUGÌ” and “BERŽÈA” intended stylisations or data errors?</li>
+          <li>Is an English UI planned (diaspora, international researchers)? If so, which strings expand, and should foreign-language titles carry <code>lang</code> attributes?</li>
+          <li>Is there a rule set for plurals and dates (“21 įrašas / 34 įrašai / 12 įrašų”, “vakar, 22:40”)?</li>
+        </ol>
+      </div>
+
+      <div class="qgroup">
+        <h3><span class="pill p3">Brand</span></h3>
+        <ol class="questions" style="--start: 26">
+          <li>Is the spotlight wedge meant to be the fallback for every missing cover? Used everywhere, it reads as “image missing”. Should each content type have its own fallback?</li>
+          <li>Should AGATA's role as the rights-holders' association be more visible as a trust signal in checkout and on the visitor home?</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="minor" aria-labelledby="h-minor">
+      <h2 id="h-minor">Minor observations</h2>
+      <ul>
+        <li><code>ui_kits/app/*.html</code> differ from the root screens only in their <code>../../</code> paths. Cover paths in <code>app.js</code> are root-relative, though, so every cover the JS injects there is a broken image. Delete the folder or fix the paths.</li>
+        <li><code>.js-play-context</code> click handlers are bound 2–3 times (the inline script plus <code>Player.init</code>). It's harmless now, but it will cause bugs later.</li>
+        <li><code>Player.render</code> matches the playing track by title text, so two tracks with the same title would both highlight.</li>
+        <li>The time labels (1:02 / 3:33) never update while the progress bar moves.</li>
+        <li>Covers are 225 px images rendered at 194 px, so they look soft on 2× screens.</li>
+        <li>The brand link has no accessible label like “Pakartot.lt – pradžia”, so its text reads as “pakartot taškas”.</li>
+        <li>The coupon field uppercases what you see but stores lowercase.</li>
+        <li>On profile, the email and name appear twice (in the header and in the Paskyra card).</li>
+        <li>The “Naujas grojaraštis” dashed card is taller than its neighbours and misaligned.</li>
+        <li><code>colors_and_type.css</code> references a DESIGN.md that doesn't exist.</li>
+        <li><code>favicon.ico</code> returns 404, the only console error.</li>
+      </ul>
+    </section>
+
+    <section id="evidence" aria-labelledby="h-evidence">
+      <h2 id="h-evidence">Detector evidence</h2>
+      <div class="table-scroll">
+      <table>
+        <caption><code>impeccable detect</code> over the 8 root screens: exit 2, 15 warnings (no line numbers reported)</caption>
+        <thead><tr><th scope="col">Rule</th><th scope="col">Count</th><th scope="col">Pages</th><th scope="col">Verdict</th></tr></thead>
+        <tbody>
+          <tr><td><code>gray-on-color</code></td><td class="num">14</td><td>home 4, album 2, artist 2, profile 2, subscription 2, search 1, playlist 1</td><td><span class="pill p3">False positive for legibility</span> #cccccc on violet measures 11.5:1. It's a deliberate brand token; a stylistic note at most.</td></tr>
+          <tr><td><code>flat-type-hierarchy</code></td><td class="num">1</td><td>index</td><td><span class="pill p2">Partly real</span> The h2 eyebrow (12 px) is smaller than the h3 (16 px), although the 30 px h1 keeps the overall scale from being flat.</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>The <code>ui_kits/app</code> copy produced 14 <code>gray-on-color</code> warnings with the same distribution as the root screens. The browser checks found no failed resources, and the Google Fonts (Archivo, Archivo Black, DM Sans) loaded correctly.</p>
+    </section>
+
+    <footer>
+      <p>Generated with Impeccable critique (v4.5.0), using an independent design review plus deterministic detector and browser measurements. Screenshots are in <code>critique/screens/</code>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Klausymų statistika — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .gen-grid { display: grid; gap: 18px 24px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; }
+  .gen-grid .field { margin-bottom: 0; }
+  .range-row { display: flex; align-items: center; gap: 6px; }
+  .range-row .input { min-width: 0; }
+  .range-row span { color: var(--muted-2); }
+  .gen-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .gen-foot .callout { flex: 1 1 320px; }
+  .rule-list li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: var(--text-small); color: var(--fg-dim); }
+  .rule-list li:first-child { padding-top: 0; }
+  .rule-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .rule-list svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; color: var(--fg); }
+  .rule-list svg.is-out { color: var(--muted); }
+  .col-list { display: flex; flex-direction: column; }
+  .col-list li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: var(--text-small); }
+  .col-list li:last-child { border-bottom: 0; }
+  .col-list b { font-family: var(--font-head); font-weight: 700; color: var(--fg); }
+  .col-list span { color: var(--muted); }
+  .sample-table td, .sample-table th { font-size: var(--text-small); }
+  tr.is-new { background: var(--accent-tint); }
+  .lock { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: var(--text-small); }
+  .lock svg { width: 13px; height: 13px; }
+  .dl-group { display: inline-flex; align-items: center; gap: 2px; }
+  .dl-group .btn { padding: 0 8px; }
+</style>
+</head>
+<body data-page="stats">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Ataskaitos ir žurnalai</div>
+        <h1>Klausymų statistika</h1>
+        <p class="lede">Perklausų ataskaita atlikėjų atlyginimams paskirstyti: kiekvienas kūrinys su atlikėju, albumu ir fonogramos gamintoju. Ataskaita eksportuojama; statistiką pagal atlikėją, albumą ar kūrinį galima peržiūrėti ir čia (2 etapas).</p>
+      </div>
+    </header>
+
+    <div class="cols cols-main-side">
+      <div class="stack">
+
+        <section class="panel" aria-labelledby="find-title">
+          <div class="panel-head">
+            <div><h2 id="find-title">Atlikėjas, albumas ar kūrinys</h2><p class="panel-sub">Peržiūra be eksporto – pvz., kai atlikėjas klausia, kiek jo kūrinių klausyta. <span class="req-tag">AD-19b</span></p></div>
+          </div>
+          <div class="input-group">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" type="search" id="find" data-search-shortcut autocomplete="off" aria-label="Ieškoti atlikėjo, albumo ar kūrinio" aria-describedby="find-status" placeholder="Atlikėjas, albumas ar kūrinys">
+          </div>
+          <p class="sr-only" id="find-status" aria-live="polite"></p>
+          <div class="find-grid" id="find-results"></div>
+          <p class="small muted-2" id="find-note" style="margin-top:12px"></p>
+        </section>
+
+        <section class="panel" aria-labelledby="gen-title">
+          <div class="panel-head">
+            <div><h2 id="gen-title">Generuoti ataskaitą</h2><p class="panel-sub">Kiekvieno mėnesio 1 d. 06:00 praėjusio mėnesio ataskaita sugeneruojama automatiškai.</p></div>
+          </div>
+          <form id="gen-form" novalidate>
+            <div class="gen-grid">
+              <div class="field">
+                <span class="field-label" id="period-kind-l">Laikotarpis</span>
+                <div class="segmented" role="radiogroup" aria-labelledby="period-kind-l">
+                  <label><input type="radio" name="kind" value="month" checked><span>Mėnuo</span></label>
+                  <label><input type="radio" name="kind" value="range"><span>Pasirinktas</span></label>
+                </div>
+              </div>
+              <div class="field" id="month-field">
+                <label for="month">Mėnuo</label>
+                <input class="input" type="month" id="month" max="2026-12">
+              </div>
+              <div class="field" id="range-field" hidden>
+                <span class="field-label" id="range-l">Nuo – iki</span>
+                <div class="range-row" role="group" aria-labelledby="range-l">
+                  <input class="input" type="date" id="from" aria-label="Nuo" max="2026-12-08">
+                  <span aria-hidden="true">–</span>
+                  <input class="input" type="date" id="to" aria-label="Iki" max="2026-12-08">
+                </div>
+                <span class="field-error" id="range-err" hidden>Pasirinkite abi datas; „iki“ negali būti ankstesnė už „nuo“.</span>
+              </div>
+              <div class="field">
+                <span class="field-label" id="fmt-l">Formatas</span>
+                <div class="segmented" role="radiogroup" aria-labelledby="fmt-l">
+                  <label><input type="radio" name="fmt" value="XLSX" checked><span>XLSX</span></label>
+                  <label><input type="radio" name="fmt" value="CSV"><span>CSV</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="gen-foot">
+              <div class="callout" id="gen-preview" aria-live="polite"></div>
+              <button class="btn btn-primary" type="submit" id="gen-btn"></button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel flush" aria-labelledby="reports-title">
+          <div class="panel-head">
+            <div><h2 id="reports-title">Sugeneruotos ataskaitos</h2><p class="panel-sub">Uždaryto laikotarpio ataskaita nesikeičia – sugeneruota pakartotinai ji sutampa su ankstesne.</p></div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Laikotarpis</th>
+                  <th scope="col">Sugeneruota</th>
+                  <th scope="col" class="num">Kūriniai</th>
+                  <th scope="col" class="num">Perklausos</th>
+                  <th scope="col">Būsena</th>
+                  <th scope="col" class="col-actions">Atsisiųsti</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel flush tone-bedugne" aria-labelledby="sample-title">
+          <div class="panel-head">
+            <div><h2 id="sample-title">Ataskaitos pavyzdys</h2><p class="panel-sub" id="sample-sub">Viena eilutė – vienas kūrinys. Skaičiai iliustraciniai.</p></div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table sample-table">
+              <thead>
+                <tr>
+                  <th scope="col">AGATA / Pakartot ID</th>
+                  <th scope="col">Kūrinys</th>
+                  <th scope="col">Atlikėjas</th>
+                  <th scope="col">Albumas</th>
+                  <th scope="col">Fonogramos gamintojas</th>
+                  <th scope="col" class="num">Perklausyta, s</th>
+                  <th scope="col" class="num">Perklausos</th>
+                  <th scope="col" class="num">Klausytojai</th>
+                  <th scope="col" class="num">Unikalūs IP</th>
+                  <th scope="col" class="num">PRO parsisiunt.</th>
+                </tr>
+              </thead>
+              <tbody id="sample-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <aside class="panel" aria-labelledby="rule-title">
+          <div class="panel-head"><h2 id="rule-title">Kas įskaitoma</h2></div>
+          <ul class="rule-list" id="rules"></ul>
+          <p class="small muted-2" style="margin-top:14px">Riba keičiama <a class="link" href="settings.html">nustatymuose</a>. Pakeitimas taikomas tik naujoms perklausoms.</p>
+        </aside>
+
+        <aside class="panel" aria-labelledby="cols-title">
+          <div class="panel-head"><h2 id="cols-title">Stulpeliai</h2></div>
+          <ul class="col-list">
+            <li><b>AGATA ID, Pakartot ID</b><span>Abu – kaip dabartinėje AGATA ataskaitoje</span></li>
+            <li><b>Kūrinys</b><span>Pavadinimas ir įrašo ilgis</span></li>
+            <li><b>Atlikėjas</b><span>Su vaidmenimis (grupė, pseudonimas ar asmuo), kaip mano.agata.lt kataloge</span></li>
+            <li><b>Albumas</b><span>Pavadinimas ir metai</span></li>
+            <li><b>Fonogramos gamintojas</b><span>Iš mano.agata.lt</span></li>
+            <li><b>Įskaitytos perklausos</b><span>Pagal taisyklę šalia</span></li>
+            <li><b>Unikalūs klausytojai</b><span>Skirtingos paskyros per laikotarpį</span></li>
+            <li><b>Unikalūs IP</b><span>Skirtingi IP adresai per laikotarpį</span></li>
+            <li><b>Perklausyta sekundžių</b><span>Bendra klausymo trukmė sekundėmis</span></li>
+            <li><b>PRO parsisiuntimai</b><span>Iš <a class="link" href="downloads.html">parsisiuntimų žurnalo</a></span></li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Ataskaitos formatą ir grupavimą patikslinsime pagal AGATA pateiktą dabartinės ataskaitos pavyzdį (atviras klausimas Nr. 27). Atlikėjo, albumo ir kūrinio peržiūra sumaketuota 2 etapui (AD-19b); filtras pagal gamintoją ir bendri rodikliai – taip pat 2 etapas. <span class="req-tag">AD-19</span> <span class="req-tag">AD-19b</span></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script src="assets/stats-data.js"></script>
+<script src="assets/stats-view.js"></script>
+<script>
+  const A = Admin;
+  const MONTHS = ["sausis", "vasaris", "kovas", "balandis", "gegužė", "birželis", "liepa", "rugpjūtis", "rugsėjis", "spalis", "lapkritis", "gruodis"];
+  const monthLabel = ym => `${ym.slice(0, 4)} m. ${MONTHS[+ym.slice(5, 7) - 1]}`;
+  const lastDay = ym => { const [y, m] = ym.split("-").map(Number); return `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`; };
+  const nowStamp = () => TODAY + " " + new Date().toTimeString().slice(0, 5);
+
+
+  /* ---------------- counting rule (AD-19, PL-07, SV-42) ---------------- */
+  document.getElementById("rules").innerHTML = [
+    ["check", "", `Perklausa įskaitoma, kai kūrinys klausomas ne trumpiau kaip <strong>${SETTINGS.countThreshold.value} s</strong>.`],
+    ["x", "is-out", `Neįskaitoma, jei naudotojas nepatvirtino „Ar vis dar klausotės?“ (po ${SETTINGS.confirmTimer.value} min. be veiksmų).`],
+    ["x", "is-out", "Neįskaitomos administratorių ir testinių paskyrų perklausos."],
+    ["check", "", "Duomenys skaičiuojami iš perklausų įrašų; sumos sutampa su įrašais."],
+  ].map(([i, c, t]) => `<li>${A.icon(i, c)}<span>${t}</span></li>`).join("");
+
+  /* ---------------- generate ---------------- */
+  const month = document.getElementById("month");
+  const from = document.getElementById("from");
+  const to = document.getElementById("to");
+  month.value = "2026-11"; /* previous closed month */
+  const kind = () => document.querySelector('input[name="kind"]:checked').value;
+  const fmt = () => document.querySelector('input[name="fmt"]:checked').value;
+
+  function period() {
+    if (kind() === "month") {
+      if (!month.value) return null;
+      return { label: monthLabel(month.value), from: `${month.value}-01`, to: lastDay(month.value) };
+    }
+    if (!from.value || !to.value || to.value < from.value) return null;
+    return { label: `${from.value} – ${to.value}`, from: from.value, to: to.value };
+  }
+
+  /* a closed period already has its report: the button downloads it again
+     instead of pretending to generate something new */
+  const existingFor = p => p && STAT_REPORTS.find(r => r.from === p.from && r.to === p.to && r.closed);
+  function renderGenButton() {
+    const ex = existingFor(period());
+    document.getElementById("gen-btn").innerHTML = ex ? `${A.icon("download")} Atsisiųsti iš naujo` : `${A.icon("file")} Generuoti`;
+  }
+
+  function updatePreview() {
+    document.getElementById("month-field").hidden = kind() !== "month";
+    document.getElementById("range-field").hidden = kind() !== "range";
+    renderGenButton();
+    const p = period();
+    const el = document.getElementById("gen-preview");
+    if (!p) { el.className = "callout"; el.innerHTML = `${A.icon("calendar")}<div>Pasirinkite laikotarpį.</div>`; return; }
+    const open = p.to >= TODAY;
+    const existing = existingFor(p);
+    if (open) {
+      el.className = "callout callout-warn";
+      el.innerHTML = `${A.icon("alert")}<div><strong>${p.label}</strong> dar nesibaigė – skaičiai iki šios dienos ir dar keisis. Atlyginimams naudokite uždarytą laikotarpį.</div>`;
+    } else if (existing) {
+      el.className = "callout";
+      el.innerHTML = `${A.icon("lock")}<div><strong>${p.label}</strong> uždarytas – ataskaita sugeneruota ${A.dateTime(existing.generated)} ir nebesikeis. Atsisiųsite tą pačią versiją (${fmt()}).</div>`;
+    } else {
+      el.className = "callout";
+      el.innerHTML = `${A.icon("file")}<div><strong>${p.label}</strong> · ${fmt()} · ataskaita paruošiama per mažiau nei minutę.</div>`;
+    }
+  }
+
+  document.querySelectorAll('input[name="kind"], input[name="fmt"]').forEach(r => r.addEventListener("change", updatePreview));
+  [month, from, to].forEach(el => el.addEventListener("input", updatePreview));
+
+  let newId = null;
+  document.getElementById("gen-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const p = period();
+    const err = document.getElementById("range-err");
+    if (!p) {
+      if (kind() === "range") { err.hidden = false; [from, to].forEach(i => i.setAttribute("aria-invalid", "true")); from.focus(); }
+      else month.focus();
+      return;
+    }
+    err.hidden = true; [from, to].forEach(i => i.removeAttribute("aria-invalid"));
+    const existing = existingFor(p);
+    if (existing) {
+      if (!existing.id) existing.id = "r" + Date.now();
+      newId = existing.id;
+      AUDIT.unshift({ time: nowStamp(), admin: ADMIN.name, action: "Eksportavo klausymų statistiką", object: "ataskaita", target: p.label, targetHref: "stats.html", from: null, to: `${fmt()}, ${A.fmtInt(existing.rows)} eilutės (pakartotinai)`, reason: null });
+      renderReports();
+      A.toast(`Atsisiunčiama: ${p.label} (${fmt()}) – ta pati uždaryto laikotarpio versija`, { audit: true, href: "audit.html?object=ataskaita" });
+      return;
+    }
+    const days = Math.round((new Date(p.to) - new Date(p.from)) / 864e5) + 1;
+    const report = {
+      period: p.label, from: p.from, to: p.to,
+      rows: Math.round(15000 + Math.min(days, 31) * 150), listens: Math.round(Math.min(days, 31) * 13200),
+      closed: p.to < TODAY,
+    };
+    report.generated = nowStamp(); report.by = ADMIN.name; report.fmt = fmt(); report.id = "r" + Date.now();
+    STAT_REPORTS.unshift(report);
+    newId = report.id;
+    AUDIT.unshift({ time: report.generated, admin: ADMIN.name, action: "Eksportavo klausymų statistiką", object: "ataskaita", target: p.label, targetHref: "stats.html", from: null, to: `${report.fmt}, ${A.fmtInt(report.rows)} eilutės`, reason: null });
+    renderReports();
+    A.toast(`Ataskaita paruošta: ${p.label} (${report.fmt})`, { audit: true, href: "audit.html?object=ataskaita" });
+    renderGenButton();
+  });
+
+  /* ---------------- reports list ---------------- */
+  function renderReports() {
+    document.getElementById("rows").innerHTML = STAT_REPORTS.map((r, i) => `
+      <tr class="${r.id && r.id === newId ? "is-new" : ""}">
+        <td><span class="cell-main">${A.esc(r.period)}</span><span class="cell-sub tabular">${r.from} – ${r.to}</span></td>
+        <td class="nowrap"><span class="tabular">${A.dateTime(r.generated)}</span><span class="cell-sub">${A.esc(r.by)}</span></td>
+        <td class="num">${A.fmtInt(r.rows)}</td>
+        <td class="num">${A.fmtInt(r.listens)}</td>
+        <td>${r.closed ? `<span class="lock">${A.icon("lock")} Uždarytas</span>` : '<span class="badge badge-warn">Einamasis</span>'}</td>
+        <td class="col-actions"><span class="dl-group">
+          <button class="btn btn-quiet btn-sm" type="button" data-dl="${i}" data-fmt="XLSX" aria-label="Atsisiųsti XLSX: ${A.esc(r.period)}">${A.icon("download")} XLSX</button>
+          <button class="btn btn-quiet btn-sm" type="button" data-dl="${i}" data-fmt="CSV" aria-label="Atsisiųsti CSV: ${A.esc(r.period)}">CSV</button>
+        </span></td>
+      </tr>`).join("");
+  }
+
+  document.getElementById("rows").addEventListener("click", e => {
+    const b = e.target.closest("[data-dl]"); if (!b) return;
+    const r = STAT_REPORTS[+b.dataset.dl];
+    const slug = r.from.slice(0, 7) + (r.to.slice(0, 7) !== r.from.slice(0, 7) || r.to !== lastDay(r.from.slice(0, 7)) ? `_${r.to}` : "");
+    A.toast(`Atsisiunčiama: pakartot-perklausos-${slug}.${b.dataset.fmt.toLowerCase()}`);
+  });
+
+  /* ---------------- sample rows: the same numbers as the track pages ---------------- */
+  const S = StatsData, V = StatsView;
+  const SAMPLE_MONTH = V.LAST_CLOSED;
+  const sm = { from: `${SAMPLE_MONTH}-01`, to: S.lastDayOf(SAMPLE_MONTH) };
+  document.getElementById("sample-sub").textContent = `Viena eilutė – vienas kūrinys · ${monthLabel(SAMPLE_MONTH)}, trys pirmos eilutės. Skaičiai iliustraciniai.`;
+  document.getElementById("sample-rows").innerHTML = S.ranked("track", sm.from, sm.to).slice(0, 3).map(({ e, t }) => `
+    <tr><td class="nowrap mono">${e.agataId}<span class="cell-sub">${e.pkId || "—"}</span></td>
+      <td class="nowrap"><a class="cell-main" href="stats-track.html?id=${e.id}">${A.esc(e.title)}</a><span class="cell-sub tabular">${e.dur}</span></td>
+      <td class="nowrap"><a class="link" href="stats-artist.html?id=${e.artistId}">${A.esc(e.artist)}</a></td>
+      <td class="nowrap"><a class="link" href="stats-album.html?id=${e.albumId}">${A.esc(e.album)}</a><span class="cell-sub tabular">${e.year}</span></td>
+      <td>${A.esc(e.producer)}</td>
+      <td class="num">${V.num(Math.round(t.hours * 3600))}</td><td class="num">${V.num(t.listens)}</td><td class="num">${V.num(t.listeners)}</td><td class="num">${V.num(Math.round(t.listeners * 1.12))}</td><td class="num">${t.downloads}</td></tr>`).join("");
+
+  /* ---------------- find: artist, album or track (AD-19b) ----------------
+     Empty query: the most listened of the last closed month. Typing: matches
+     in all three groups, accent-insensitive ("kernagis", "zalia"). */
+  const fold = x => String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const find = document.getElementById("find");
+  find.value = A.param("q") || "";
+  const GROUPS = [
+    { kind: "artist", title: "Atlikėjai", href: e => `stats-artist.html?id=${e.id}`, sub: e => A.plural(e.trackIds.length, ["kūrinys", "kūriniai", "kūrinių"]) },
+    { kind: "album", title: "Albumai", href: e => `stats-album.html?id=${e.id}`, sub: e => `${S.artist(e.artistId).name} · ${e.year}` },
+    { kind: "track", title: "Kūriniai", href: e => `stats-track.html?id=${e.id}`, sub: e => e.artist },
+  ];
+  function renderFind() {
+    const term = fold(find.value.trim());
+    let found = 0;
+    document.getElementById("find-results").innerHTML = GROUPS.map(g => {
+      const list = S.ranked(g.kind, sm.from, sm.to).filter(({ e }) => !term || fold(e.name).includes(term) || (e.artist && fold(e.artist).includes(term)) || (g.kind === "album" && fold(S.artist(e.artistId).name).includes(term))).slice(0, term ? 6 : 5);
+      found += list.length;
+      return `<div class="find-col">
+        <h3>${term ? g.title : `Daugiausia klausomi: ${g.title.toLowerCase()}`}</h3>
+        ${list.length ? `<ol>${list.map(({ e, t }, i) => `
+          <li><span class="find-rank">${term ? "" : i + 1}</span>
+            <span class="find-text"><a class="cell-main" href="${g.href(e)}">${A.esc(e.name)}</a><span class="cell-sub">${A.esc(g.sub(e))}</span></span>
+            <span class="find-num">${V.num(t.listens)}</span></li>`).join("")}</ol>` : `<p class="find-empty">Nerasta</p>`}
+      </div>`;
+    }).join("");
+    document.getElementById("find-status").textContent = term ? `Rasta: ${found}` : "";
+    document.getElementById("find-note").textContent = `Skaičius dešinėje – įskaitytos perklausos, ${monthLabel(SAMPLE_MONTH)}. Atidarę pasirinkite kitą laikotarpį.`;
+    A.setParams({ q: find.value.trim() });
+  }
+  find.addEventListener("input", renderFind);
+  renderFind();
+
+  renderReports();
+  updatePreview();
+</script>
+</body>
+</html>

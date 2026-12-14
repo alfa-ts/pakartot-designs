@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cukrus ausims — Pakartot.lt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css?v=52">
+</head>
+<body data-page="playlist">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="app-shell">
+
+  <div data-shell="topbar"></div>
+
+  <main class="main" id="main" tabindex="-1">
+
+    <div data-shell="role-switch"></div>
+    <div id="playlist-page"></div>
+  </main>
+
+  <div data-shell="footer"></div>
+
+  <div data-shell="player"></div>
+
+  <div data-shell="tabbar"></div>
+
+  <div data-shell="paywall"></div>
+
+</div>
+<script src="assets/pakartot-data.js?v=52"></script>
+<script src="assets/shell.js?v=52"></script>
+<script src="assets/app.js?v=52"></script>
+<script>
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13a1 1 0 0 0 1.52.85l10.5-6.5a1 1 0 0 0 0-1.7l-10.5-6.5A1 1 0 0 0 7 5.5Z"/></svg>',
+    add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h10M4 18h6"/><path d="M18 14v6M15 17h6"/></svg>',
+    dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="12" height="12" rx="2"/><path d="M9.5 20h9a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H18"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
+  };
+  const plId = new URLSearchParams(location.search).get("id") || "cukrus-ausims";
+  /* AGATA playlists keep their sample durations from the original prototype */
+  const SAMPLE_DUR = ["3:04","2:47","3:21","2:58","3:12","2:39","3:45","3:02","2:51","3:18"];
+
+  function render() {
+    const USER = UserPlaylists.get(plId);
+    const PL = USER || CATALOG.playlists.find((p) => p.id === plId) || CATALOG.playlists[0];
+    const tracks = USER ? USER.tracks : PL.tracks.map((t, i) => ({ ...t, cover: PL.cover, dur: SAMPLE_DUR[i] || "" }));
+    document.title = `${PL.title} — Pakartot.lt`;
+    const covers = [...new Set(tracks.map((t) => t.cover).filter(Boolean))].slice(0, 4);
+    const art = !USER ? `<img src="${PL.cover}" alt="">`
+      : covers.length >= 4 ? `<span class="pl-mosaic">${covers.map((c) => `<img src="${c}" alt="">`).join("")}</span>`
+      : covers.length ? `<img src="${covers[0]}" alt="">`
+      : `<span class="spotlight-cover"><span class="spotlight-initial">${PL.title.slice(0, 1).toUpperCase()}</span></span>`;
+    const first = tracks[0];
+
+    document.getElementById("playlist-page").innerHTML = `
+      <div class="am-album-head">
+        <div class="cover am-album-cover">${art}</div>
+        <div class="am-album-info">
+          <h1 class="am-album-title">${PL.title}</h1>
+          <span class="am-album-artist">${USER ? "Jūsų grojaraštis" : "AGATA redakcija"}</span>
+          <div class="am-album-meta">${[USER ? "Privatus" : PL.genre, ltCount(tracks.length)].filter(Boolean).join(" · ")}</div>
+          ${!USER && PL.desc ? `<p class="album-desc">${PL.desc}</p>` : ""}
+          <div class="am-album-actions">
+            ${first ? `<button class="btn btn-white js-play-context" data-track="${first.title}" data-artist="${first.artist}" data-cover="${first.cover || ""}">${ICON.play} Groti</button>` : ""}
+            ${USER ? "" : (Followed.has(PL.id)
+              ? `<button class="btn btn-secondary is-following js-follow" data-gate="save" data-playlist="${PL.id}" aria-pressed="true">${ICON.check} Stebite</button>`
+              : `<button class="btn btn-secondary js-follow" data-gate="save" data-playlist="${PL.id}" aria-pressed="false">${ICON.plus} Stebėti</button>`)}
+            ${USER ? "" : `<button class="am-icon-btn js-copy-playlist" data-gate="save" data-playlist="${PL.id}" aria-label="Kopijuoti į mano grojaraščius" title="Kopijuoti į mano grojaraščius">${ICON.copy}</button>`}
+            <button class="am-icon-btn" data-share="playlist" data-title="${PL.title}" aria-label="Dalintis" title="Dalintis">${ICON.share}</button>
+            ${USER ? `<button class="btn btn-secondary" data-open-modal="modal-add-tracks" data-playlist="${USER.id}">${ICON.add} Pridėti įrašų</button>` : ""}
+            <button class="am-icon-btn btn-download js-download-track" data-track="${PL.title}" data-count="${tracks.length}" aria-label="Atsisiųsti visą grojaraštį originaliu formatu" title="Atsisiųsti visą grojaraštį">${ICON.dl}</button>
+            ${tracks.length ? `<button class="am-icon-btn js-more" data-title="${PL.title}"${USER ? ` data-playlist="${USER.id}"` : ""} aria-haspopup="menu" aria-expanded="false" aria-label="Daugiau veiksmų" title="Daugiau"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>` : ""}
+            ${USER ? `<button class="am-icon-btn" data-open-modal="modal-delete-playlist" data-playlist="${USER.id}" aria-label="Ištrinti grojaraštį" title="Ištrinti grojaraštį">${ICON.trash}</button>` : ""}
+          </div>
+        </div>
+      </div>
+      <div class="track-list am-tracks">${tracks.map((t, i) => `
+        <div class="track-row" data-track="${t.title}" data-artist="${t.artist}" data-cover="${t.cover || ""}" data-dur="${t.dur || ""}" data-album="${t.album || ""}" data-index="${i}">
+          <span class="track-index" aria-hidden="true">${i + 1}</span>
+          <button class="track-play-inline js-play-context" data-track="${t.title}" data-artist="${t.artist}" data-cover="${t.cover || ""}" aria-label="Groti: ${t.title} – ${t.artist}">${ICON.play}</button>
+          ${(() => {
+            const inner = `<span class="track-main">
+              ${t.cover ? `<span class="cover cover-sm"><img src="${t.cover}" alt=""></span>` : ""}
+              <span class="track-info"><span class="track-title">${t.title}</span><span class="track-artist">${t.artist}</span></span>
+            </span>`;
+            /* own playlists remember the release, so the song opens; AGATA sample rows have none */
+            return t.album ? `<a class="track-main-btn" href="${songUrl(t.album, t.title)}">${inner}</a>`
+              : `<button class="track-main-btn js-play-context" data-track="${t.title}" data-artist="${t.artist}" data-cover="${t.cover || ""}" aria-label="Groti: ${t.title} – ${t.artist}">${inner}</button>`;
+          })()}
+          <span class="track-actions">
+            ${(() => { const ar = findArtistByName(t.artist); return ar ? `<a class="track-artist-link" href="artist.html?id=${ar.id}">${ar.name} ›</a>` : ""; })()}
+            ${USER
+              ? `<button class="btn-icon btn-sm js-remove-track" data-playlist="${USER.id}" data-index="${i}" aria-label="Pašalinti „${t.title}“ iš grojaraščio" title="Pašalinti">${ICON.trash}</button>`
+              : `<button class="btn-icon btn-sm" data-open-modal="modal-add-playlist" data-track="${t.title}" data-artist="${t.artist}" data-cover="${t.cover || ""}" aria-label="Pridėti „${t.title}“ į grojaraštį">${ICON.add}</button>`}
+            <button class="btn-icon btn-sm btn-download js-download-track" data-track="${t.title}" aria-label="Atsisiųsti „${t.title}“ originaliu formatu (tik kompiuteryje)">${ICON.dl}</button>
+            <span class="track-duration">${t.dur || ""}</span>
+          </span>
+        </div>`).join("")}</div>
+      ${tracks.length ? "" : `<section class="empty-state"><h2>Grojaraštis tuščias</h2><p>Suraskite įrašų ir pridėkite juos čia.</p><div class="hero-actions">${USER ? `<button class="btn btn-white" data-open-modal="modal-add-tracks" data-playlist="${USER.id}">Pridėti įrašų</button>` : ""}<a class="btn btn-secondary" href="home.html">Naršyti muziką</a></div></section>`}`;
+    applyTint(covers[0] || PL.cover);
+  }
+  render();
+  /* removing a track re-renders in place; play/download/modal buttons are delegated in app.js */
+  document.addEventListener("playlists:change", () => { render(); applyRole(); Player.render({ silent: true }); });
+  applyRole();
+</script>
+</body>
+</html>

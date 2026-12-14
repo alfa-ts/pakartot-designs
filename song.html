@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daina — Pakartot.lt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css?v=52">
+</head>
+<body data-page="song">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="app-shell">
+  <div data-shell="topbar"></div>
+  <main class="main" id="main" tabindex="-1">
+    <div data-shell="role-switch"></div>
+    <!-- filled from CATALOG.albums by the script below (song.html?album=…&t=…) -->
+    <div class="am-album-head" id="song-head"></div>
+    <section class="section" id="song-people"></section>
+    <section class="section" id="song-more-tracks">
+      <h2 class="am-h2"><a class="am-h2-link" id="song-album-link" href="#"><span id="song-album-title"></span> <span aria-hidden="true">›</span></a></h2>
+      <div class="track-list am-tracks" id="song-tracks"></div>
+    </section>
+    <div class="am-band">
+      <section class="section" id="song-more">
+        <h2 class="am-h2"><a class="am-h2-link" id="song-more-link" href="#"><span id="song-more-title"></span> <span aria-hidden="true">›</span></a></h2>
+        <div class="rail" id="song-more-rail"></div>
+      </section>
+    </div>
+  </main>
+  <div data-shell="footer"></div>
+  <div data-shell="player"></div>
+  <div data-shell="tabbar"></div>
+  <div data-shell="paywall"></div>
+</div>
+<script src="assets/pakartot-data.js?v=52"></script>
+<script src="assets/shell.js?v=52"></script>
+<script src="assets/app.js?v=52"></script>
+<script>
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13a1 1 0 0 0 1.52.85l10.5-6.5a1 1 0 0 0 0-1.7l-10.5-6.5A1 1 0 0 0 7 5.5Z"/></svg>',
+    add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h10M4 18h6"/><path d="M18 14v6M15 17h6"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>',
+    dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>',
+  };
+  const q = new URLSearchParams(location.search);
+  const AL = CATALOG.albums.find((a) => a.id === q.get("album")) || CATALOG.albums.find((a) => (a.tracks || []).length);
+  const tracks = AL.tracks || [];
+  const idx = Math.max(0, tracks.findIndex((t) => t.title === q.get("t")));
+  const T = tracks[idx] || { title: AL.title };
+  const AR = findArtist(AL.artistId);
+  const $ = (id) => document.getElementById(id);
+  document.title = `${T.title} — ${AL.artist} — Pakartot.lt`;
+
+  $("song-head").innerHTML = `
+    <div class="cover am-album-cover">${coverHtml(AL, `„${AL.title}“ viršelis`)}</div>
+    <div class="am-album-info">
+      <div class="eyebrow">Daina</div>
+      <h1 class="am-album-title">${T.title}</h1>
+      <a class="am-album-artist" href="artist.html?id=${AL.artistId}">${AL.artist}</a>
+      <div class="am-album-meta">
+        <a class="am-meta-link" href="album.html?id=${AL.id}">${AL.title}</a>${[AL.type, AL.year, T.dur].filter(Boolean).map((v) => ` · ${v}`).join("")}
+      </div>
+      <div class="am-album-actions">
+        <button class="btn btn-white js-play-context" data-track="${T.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}">${ICON.play} Groti</button>
+        <button class="am-icon-btn" data-open-modal="modal-add-playlist" data-track="${T.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}" data-dur="${T.dur || ""}" data-album="${AL.id}" aria-label="Pridėti į grojaraštį" title="Pridėti į grojaraštį">${ICON.add}</button>
+        <button class="am-icon-btn" data-share="album" data-id="${AL.id}" data-title="${AL.artist} – ${T.title}" aria-label="Dalintis" title="Dalintis">${ICON.share}</button>
+        <button class="am-icon-btn btn-download js-download-track" data-track="${T.title}" aria-label="Atsisiųsti originaliu formatu (tik kompiuteryje)" title="Atsisiųsti originaliu formatu">${ICON.dl}</button>
+      </div>
+    </div>`;
+
+  /* who performs it: the act, then the people credited in it — each opens their own discography */
+  const people = AR ? (AR.members || []).map(findArtist).filter(Boolean) : [];
+  const chip = (p, sub) => `<a class="am-person" href="artist.html?id=${p.id}"><span class="am-person-ava">${p.name.slice(0, 1)}</span><span>${p.name}<small class="am-person-sub">${sub}</small></span></a>`;
+  $("song-people").innerHTML = AR ? `
+    <h2 class="am-h2">Atlikėjai</h2>
+    <div class="am-info-people">${chip(AR, AR.meta.split(" ·")[0])}${people.map((p) => chip(p, p.meta)).join("")}</div>` : "";
+  if (!AR) $("song-people").remove();
+
+  /* the rest of the release, current song highlighted */
+  $("song-album-title").textContent = `Iš „${AL.title}“`;
+  $("song-album-link").href = `album.html?id=${AL.id}`;
+  $("song-tracks").innerHTML = tracks.map((t, i) => `
+    <div class="track-row${i === idx ? " is-current" : ""}" data-track="${t.title}" data-artist="${AL.artist}">
+      <span class="track-index" aria-hidden="true">${i + 1}</span>
+      <button class="track-play-inline js-play-context" data-track="${t.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}" aria-label="Groti: ${t.title} – ${AL.artist}">${ICON.play}</button>
+      <a class="track-main-btn" href="${songUrl(AL.id, t.title)}"${i === idx ? ' aria-current="page"' : ""}>
+        <span class="track-info"><span class="track-title">${t.title}</span></span>
+      </a>
+      <span class="track-actions">
+        <button class="btn-icon btn-sm" data-open-modal="modal-add-playlist" data-track="${t.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}" data-dur="${t.dur || ""}" data-album="${AL.id}" aria-label="Pridėti „${t.title}“ į grojaraštį">${ICON.add}</button>
+        <span class="track-duration">${t.dur || ""}</span>
+      </span>
+    </div>`).join("");
+  if (tracks.length < 2) $("song-more-tracks").remove();
+
+  const more = AR ? discographyOf(AR).filter((a) => a.id !== AL.id).slice(0, 12) : [];
+  if (more.length) {
+    $("song-more-title").textContent = `Daugiau iš ${AL.artist}`;
+    $("song-more-link").href = `artist.html?id=${AL.artistId}`;
+    $("song-more-rail").innerHTML = more.map((a) => `
+      <a class="card am-card" href="album.html?id=${a.id}">
+        <div class="cover">${coverHtml(a)}</div>
+        <div class="card-title">${a.title}</div>
+        <div class="card-sub">${[a.year, a.type].filter(Boolean).join(" · ")}</div>
+      </a>`).join("");
+  } else {
+    document.querySelector(".am-band").remove();
+  }
+  applyTint(AL.cover);
+  applyRole();
+</script>
+</body>
+</html>

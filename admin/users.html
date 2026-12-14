@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Naudotojai — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .user-email { color: var(--muted); font-size: var(--text-small); }
+  .filter-rows { margin-bottom: 14px; }
+  .data-table td .badge + .cell-sub { margin-top: 4px; }
+  .search-hint { margin: -4px 0 14px; }
+</style>
+</head>
+<body data-page="users">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Aptarnavimas</div>
+        <h1>Naudotojai</h1>
+        <p class="lede">Visi naudotojai viename sąraše. Ieškokite pagal el. paštą ar vardą – tinka ir dalis adreso, didžiosios raidės nesvarbu.</p>
+      </div>
+    </header>
+
+    <section class="panel flush" aria-labelledby="list-title">
+      <h2 class="sr-only" id="list-title">Naudotojų sąrašas</h2>
+      <div style="padding: 20px 22px 0">
+        <div class="toolbar">
+          <div class="input-group">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" id="q" type="search" placeholder="El. paštas arba vardas" aria-label="Ieškoti naudotojo" autocomplete="off" data-search-shortcut>
+          </div>
+          <span class="toolbar-spacer"></span>
+          <button class="btn btn-ghost btn-sm" type="button" id="export">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg>
+            Eksportuoti CSV
+          </button>
+        </div>
+        <div class="filter-rows" id="filters"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" aria-describedby="result-count" id="table">
+          <thead>
+            <tr>
+              <th scope="col" data-sort="name">Naudotojas</th>
+              <th scope="col">Rolė</th>
+              <th scope="col">Prenumerata</th>
+              <th scope="col" data-sort="registered" data-sort-first="desc">Registravosi</th>
+              <th scope="col" data-sort="lastLogin" data-sort-first="desc">Paskutinis prisijungimas</th>
+              <th scope="col" class="col-actions"><span class="sr-only">Veiksmai</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <strong>Naudotojo nerasta</strong>
+          <span>Patikrinkite el. pašto rašybą arba išvalykite filtrus.</span>
+          <button class="btn btn-ghost btn-sm" type="button" id="clear">Išvalyti filtrus</button>
+        </div>
+      </div>
+      <div class="table-foot">
+        <span id="result-count" aria-live="polite"></span>
+        <nav class="pager" aria-label="Puslapiai" id="pager"></nav>
+      </div>
+    </section>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Rodoma 18 pavyzdinių naudotojų iš ~50 tūkst.; puslapiavimas – iliustracija. Paieška ir filtrai veikia. <span class="req-tag">AD-06</span></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+  const A = Admin;
+  const PAGE_SIZE = 20;
+  const ROLES = [
+    { key: "", label: "Visi" },
+    { key: "registruotas", label: "Registruoti" },
+    { key: "klausytojas", label: "Klausytojai" },
+    { key: "pro", label: "Klausytojai PRO" },
+    { key: "admin", label: "Administratoriai" },
+  ];
+  /* same grouping as the subscriptions page, plus "no subscription" */
+  const SUBS = [{ key: "", label: "Visos", statuses: null }, ...SUB_GROUPS, { key: "nera", label: "Nėra", statuses: ["nera"] }];
+
+  let role = A.param("role") || "";
+  let sub = A.param("sub") || "";
+  let unverified = A.param("unv") === "1";
+  const q = document.getElementById("q");
+  q.value = A.param("q") || "";
+  const sort = A.sortState("", "asc");
+
+  /* strip Lithuanian marks so "zukauske" finds "Žukauskė" */
+  const fold = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  const match = {
+    term: u => { const t = fold(q.value.trim()); return !t || fold(u.email).includes(t) || fold(u.name).includes(t); },
+    role: (u, r = role) => !r || u.role === r,
+    sub: (u, k = sub) => !k || SUBS.find(x => x.key === k).statuses.includes((u.sub && u.sub.status) || "nera"),
+    unv: (u, on = unverified) => !on || !u.verified,
+  };
+
+  /* each chip counts what you would get by clicking it, given the search and the other filters */
+  function renderChips() {
+    const chip = (attrs, label, n, on) => `<button type="button" class="chip" ${attrs} aria-pressed="${on}">${label} <span class="chip-count">${n}</span></button>`;
+    const base = USERS.filter(match.term);
+    document.getElementById("filters").innerHTML = `
+      <div class="chip-row chips" role="group" aria-labelledby="f-role-l"><span class="chip-label" id="f-role-l">Rolė</span>
+        ${ROLES.map(r => chip(`data-role="${r.key}"`, r.label, base.filter(u => match.role(u, r.key) && match.sub(u) && match.unv(u)).length, role === r.key)).join("")}</div>
+      <div class="chip-row chips" role="group" aria-labelledby="f-sub-l"><span class="chip-label" id="f-sub-l">Prenumerata</span>
+        ${SUBS.map(x => chip(`data-sub="${x.key}"`, x.label, base.filter(u => match.sub(u, x.key) && match.role(u) && match.unv(u)).length, sub === x.key)).join("")}</div>
+      <div class="chip-row chips" role="group" aria-labelledby="f-email-l"><span class="chip-label" id="f-email-l">El. paštas</span>
+        ${chip('data-unv="1"', "Nepatvirtintas", base.filter(u => match.unv(u, true) && match.role(u) && match.sub(u)).length, unverified)}</div>`;
+  }
+
+  function subLine(u) {
+    const s = u.sub || {};
+    if (s.status === "nepavyko") return `Bandoma vėl ${A.date(s.retry)}`;
+    if (s.status === "atsaukta") return `Galioja iki ${A.date(s.until)}`;
+    if (s.status === "pasibaigusi") return `Baigėsi ${A.date(s.until)}`;
+    if (s.until) return `Iki ${A.date(s.until)}`;
+    if (u.role === "admin") return "Klauso be prenumeratos";
+    return "";
+  }
+
+  function render() {
+    const filtered = q.value.trim() || role || sub || unverified;
+    const list = A.sortList(USERS.filter(u => match.term(u) && match.role(u) && match.sub(u) && match.unv(u)), sort, {
+      name: u => u.name, registered: u => u.registered, lastLogin: u => u.lastLogin,
+    });
+
+    document.getElementById("rows").innerHTML = list.map(u => `
+      <tr class="is-clickable" data-href="user.html?id=${u.id}">
+        <td>
+          <div class="cell-person">
+            ${A.avatar(u)}
+            <div style="min-width:0">
+              <a class="cell-main" href="user.html?id=${u.id}">${A.esc(u.name)}</a>
+              <span class="cell-sub">${A.esc(u.email)}${!u.verified ? ' · <span class="text-warn">el. paštas nepatvirtintas</span>' : ""}${u.anonymized ? ' · <span class="muted">anonimizuota</span>' : ""}</span>
+            </div>
+          </div>
+        </td>
+        <td>${A.roleBadge(u.role)}</td>
+        <td>${u.role === "admin" ? '<span class="muted-2">—</span>' : A.subBadge(u)}<span class="cell-sub">${subLine(u)}</span></td>
+        <td class="tabular nowrap">${A.date(u.registered)}</td>
+        <td class="tabular nowrap">${A.esc(u.lastLogin)}</td>
+        <td class="col-actions"><a class="btn btn-quiet btn-sm" href="user.html?id=${u.id}" aria-label="Atidaryti: ${A.esc(u.name)}">Atidaryti ${A.icon("right")}</a></td>
+      </tr>`).join("");
+
+    document.getElementById("empty").hidden = list.length > 0;
+    document.getElementById("result-count").textContent = filtered ? `Rasta: ${list.length}` : `Rodoma ${list.length} iš ${A.fmtInt(TOTALS.users)}`;
+    /* paging only applies to the full list; a search or filter result fits on one page */
+    A.pager(document.getElementById("pager"), { pages: filtered ? Math.ceil(list.length / PAGE_SIZE) : Math.ceil(TOTALS.users / PAGE_SIZE) });
+    renderChips();
+    A.setParams({ q: q.value.trim(), role, sub, unv: unverified, sort: A.sortParam(sort) });
+  }
+
+  document.getElementById("filters").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    if (b.dataset.role !== undefined) role = b.dataset.role;
+    if (b.dataset.sub !== undefined) sub = b.dataset.sub;
+    if (b.dataset.unv !== undefined) unverified = !unverified;
+    const sel = b.dataset.role !== undefined ? `[data-role="${role}"]` : b.dataset.sub !== undefined ? `[data-sub="${sub}"]` : "[data-unv]";
+    render();
+    document.querySelector(`#filters .chip${sel}`).focus();
+  });
+  q.addEventListener("input", render);
+  document.getElementById("rows").addEventListener("click", e => {
+    if (e.target.closest("a, button")) return;
+    const tr = e.target.closest("tr[data-href]"); if (tr) location.href = tr.dataset.href;
+  });
+  document.getElementById("clear").addEventListener("click", () => {
+    q.value = ""; role = ""; sub = ""; unverified = false; render(); q.focus();
+  });
+  document.getElementById("export").addEventListener("click", () => A.toast("CSV paruoštas: naudotojai pagal dabartinius filtrus"));
+  A.sortable(document.getElementById("table"), sort, render);
+
+  render();
+</script>
+</body>
+</html>

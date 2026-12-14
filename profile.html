@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profilis — Pakartot.lt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css?v=52">
+</head>
+<body data-page="profile">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="app-shell">
+
+  <div data-shell="topbar"></div>
+
+  <main class="main" id="main" tabindex="-1">
+
+    <div data-shell="role-switch"></div>
+
+    <section data-roles="lankytojas" class="empty-state">
+      <h1>Prisijunkite, kad matytumėte savo profilį</h1>
+      <p>Katalogą naršyti galite ir be paskyros. Profilis, prenumerata ir biblioteka atsiras prisijungus.</p>
+      <div class="hero-actions">
+        <a href="login.html" class="btn btn-white">Prisijungti</a>
+        <a href="register.html" class="btn btn-ghost">Registruotis</a>
+      </div>
+    </section>
+
+    <div data-roles-hide="lankytojas">
+
+      <!-- Spotify-style profile header: colour wash from the chosen avatar colour,
+           big name. Playlists and history moved to library.html. -->
+      <header class="profile-hero">
+        <span class="avatar avatar-xxl avatar-grad-1">K</span>
+        <div class="profile-hero-text">
+          <div class="eyebrow">Profilis</div>
+          <h1 class="profile-name">Kristina V.</h1>
+          <div class="profile-meta">
+            <span>kristina.v@example.lt</span>
+            <span class="badge badge-curated" data-roles="klausytojas pro">Klausytojas</span>
+            <span class="badge badge-pro" data-roles="pro">PRO</span>
+            <span class="badge badge-muted" data-roles="registruotas">Be prenumeratos</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="settings">
+
+        <section class="section">
+          <div class="section-head"><h2>Prenumerata</h2></div>
+          <div data-roles="registruotas" class="stat-card">
+            <div class="stat-row">
+              <div>
+                <div class="eyebrow">Būsena</div>
+                <div class="stat-status">Nėra aktyvios prenumeratos</div>
+              </div>
+              <a href="subscription.html" class="btn btn-primary btn-sm">Įsigyti prenumeratą</a>
+            </div>
+          </div>
+
+          <div data-roles="klausytojas pro">
+            <p class="proto-hint" id="sub-state-hint">[Prototipo pagalba] Perjunkite, kad pamatytumėte kiekvieną prenumeratos būseną.</p>
+            <div class="sub-state-tabs" role="tablist" aria-label="Prenumeratos būsenos pavyzdžiai" aria-describedby="sub-state-hint">
+              <button class="pill-tab is-active" role="tab" aria-selected="true" aria-controls="sub-panel-active" id="sub-tab-active" data-sub-state="active">Aktyvi</button>
+              <button class="pill-tab" role="tab" aria-selected="false" aria-controls="sub-panel-cancelled" id="sub-tab-cancelled" data-sub-state="cancelled">Atšaukta</button>
+              <button class="pill-tab" role="tab" aria-selected="false" aria-controls="sub-panel-expired" id="sub-tab-expired" data-sub-state="expired">Pasibaigusi</button>
+            </div>
+
+            <div class="stat-card sub-panel is-active" role="tabpanel" id="sub-panel-active" aria-labelledby="sub-tab-active" data-sub-panel="active">
+              <div class="kv-row"><span class="kv-label">Būsena</span><span class="kv-value is-ok">Aktyvi</span></div>
+              <div class="kv-row" data-roles="pro"><span class="kv-label">Galioja iki</span><span class="kv-value">2027-03-14</span></div>
+              <div class="kv-row" data-roles-hide="pro"><span class="kv-label js-sub-date-label">Kitas nurašymas</span><span class="kv-value"><span class="js-sub-until">2027-03-14</span><span class="js-sub-price"> · 4,99 €</span></span></div>
+              <div class="kv-row" data-roles-hide="pro"><span class="kv-label">Mokėjimo būdas</span><span class="kv-value js-sub-method">Mastercard •••• 4471</span></div>
+              <div class="card-actions" data-roles-hide="pro">
+                <button class="btn btn-secondary btn-sm js-sub-paid-only" data-open-modal="modal-cancel-renewal">Atšaukti automatinį pratęsimą</button>
+                <button class="btn btn-ghost btn-sm" data-open-modal="modal-payments">Mokėjimų istorija</button>
+              </div>
+            </div>
+
+            <div class="stat-card sub-panel" role="tabpanel" id="sub-panel-cancelled" aria-labelledby="sub-tab-cancelled" data-sub-panel="cancelled">
+              <div class="kv-row"><span class="kv-label">Būsena</span><span class="kv-value is-warn"><span data-roles-hide="pro">Pratęsimas atšauktas</span><span data-roles="pro">Atšaukta</span></span></div>
+              <div class="kv-row" data-roles-hide="pro"><span class="kv-label">Prieiga galioja iki</span><span class="kv-value js-sub-until">2027-03-14</span></div>
+              <div class="card-actions" data-roles-hide="pro">
+                <button class="btn btn-primary btn-sm js-renew">Atnaujinti pratęsimą</button>
+                <button class="btn btn-ghost btn-sm" data-open-modal="modal-payments">Mokėjimų istorija</button>
+              </div>
+            </div>
+
+            <div class="stat-card sub-panel" role="tabpanel" id="sub-panel-expired" aria-labelledby="sub-tab-expired" data-sub-panel="expired">
+              <div class="kv-row"><span class="kv-label">Būsena</span><span class="kv-value is-danger">Pasibaigusi</span></div>
+              <div class="kv-row" data-roles-hide="pro"><span class="kv-label">Baigėsi</span><span class="kv-value">2026-11-02</span></div>
+              <div class="card-actions" data-roles-hide="pro">
+                <a href="subscription.html" class="btn btn-primary btn-sm">Įsigyti iš naujo</a>
+              </div>
+            </div>
+          </div>
+
+          <div data-roles="pro" class="stat-card pro-note">
+            <span class="badge badge-pro">PRO</span>
+            <p>PRO prieiga suteikiama pagal atskirą sutartį su AGATA, ne per Pakartot.lt. Dėl jos keitimo kreipkitės į administratorių. Originalius failus galite parsisiųsti albumų puslapiuose.</p>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head"><h2>Profilio spalva</h2></div>
+          <p class="section-note">Paveikslėlių įkelti negalima — pasirinkite spalvą.</p>
+          <fieldset class="avatar-picker" id="avatar-picker">
+            <legend class="sr-only">Paveikslėlio spalva</legend>
+            <label class="avatar avatar-grad-1"><input type="radio" name="avatar-colour" value="1" checked><span aria-hidden="true">K</span><span class="sr-only">Žydra</span></label>
+            <label class="avatar avatar-grad-2"><input type="radio" name="avatar-colour" value="2"><span aria-hidden="true">K</span><span class="sr-only">Violetinė</span></label>
+            <label class="avatar avatar-grad-3"><input type="radio" name="avatar-colour" value="3"><span aria-hidden="true">K</span><span class="sr-only">Rausva</span></label>
+            <label class="avatar avatar-grad-4"><input type="radio" name="avatar-colour" value="4"><span aria-hidden="true">K</span><span class="sr-only">Tamsiai rožinė</span></label>
+            <label class="avatar avatar-grad-5"><input type="radio" name="avatar-colour" value="5"><span aria-hidden="true">K</span><span class="sr-only">Tamsiai violetinė</span></label>
+            <label class="avatar avatar-grad-6"><input type="radio" name="avatar-colour" value="6"><span aria-hidden="true">K</span><span class="sr-only">Tamsiai mėlyna</span></label>
+          </fieldset>
+        </section>
+
+        <section class="section">
+          <div class="section-head"><h2>Paskyra</h2></div>
+          <div class="stat-card">
+            <div class="kv-row"><span class="kv-label">Vardas</span><span class="kv-value">Kristina V.</span></div>
+            <div class="kv-row"><span class="kv-label">El. paštas</span><span class="kv-value">kristina.v@example.lt</span></div>
+            <div class="kv-row"><span class="kv-label">Prisijungimo būdai</span><span class="kv-value">El. paštas, Google</span></div>
+            <div class="kv-row"><span class="kv-label">Rinkodaros laiškai</span><span class="kv-value">Įjungta</span></div>
+            <div class="card-actions"><button class="btn btn-ghost btn-sm" data-open-modal="modal-password">Keisti slaptažodį</button></div>
+          </div>
+        </section>
+
+        <a href="library.html" class="settings-link" data-roles="registruotas">
+          <span><strong>Mano biblioteka</strong><span>Grojaraščiai ir neseniai klausyti kūriniai</span></span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+
+        <a href="login.html" class="btn btn-ghost btn-block profile-logout">Atsijungti</a>
+
+      </div>
+
+    </div>
+
+  </main>
+
+
+  <div class="modal-overlay" id="modal-password" inert aria-hidden="true">
+    <form class="modal" id="password-form" role="dialog" aria-modal="true" aria-labelledby="pw-title" novalidate>
+      <div class="modal-head">
+        <h2 class="modal-title" id="pw-title">Keisti slaptažodį</h2>
+        <button type="button" class="btn-icon btn-sm" data-close-modal aria-label="Uždaryti"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="field"><label for="pw-current">Dabartinis slaptažodis</label><input class="input" id="pw-current" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="pw-new">Naujas slaptažodis</label><input class="input" id="pw-new" type="password" autocomplete="new-password" aria-describedby="pw-hint"><p class="field-hint" id="pw-hint">Bent 8 simboliai.</p></div>
+      <div class="field"><label for="pw-repeat">Pakartokite naują slaptažodį</label><input class="input" id="pw-repeat" type="password" autocomplete="new-password"></div>
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-primary btn-block">Išsaugoti</button>
+        <button type="button" class="btn btn-secondary btn-block" data-close-modal>Atšaukti</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="modal-overlay" id="modal-cancel-renewal" inert aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cr-title">
+      <div class="modal-head">
+        <h2 class="modal-title" id="cr-title">Atšaukti automatinį pratęsimą?</h2>
+        <button class="btn-icon btn-sm" data-close-modal aria-label="Uždaryti"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <p class="modal-body">Prenumerata nebus pratęsta ir pinigai nebus nurašyti. Klausytis galėsite iki <strong>2027-03-14</strong>, po to prieiga baigsis. Pratęsimą bet kada galėsite atnaujinti.</p>
+      <div class="modal-actions">
+        <button class="btn btn-primary btn-block js-confirm-cancel-renewal">Taip, atšaukti pratęsimą</button>
+        <button class="btn btn-secondary btn-block" data-close-modal>Palikti pratęsimą</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-payments" inert aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pay-title">
+      <div class="modal-head">
+        <h2 class="modal-title" id="pay-title">Mokėjimų istorija</h2>
+        <button class="btn-icon btn-sm" data-close-modal aria-label="Uždaryti"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <table class="pay-table">
+        <thead><tr><th scope="col">Data</th><th scope="col">Aprašymas</th><th scope="col">Suma</th><th scope="col"><span class="sr-only">Sąskaita</span></th></tr></thead>
+        <tbody>
+          <tr><td>2026-03-14</td><td>Metinė prenumerata<br><span class="pay-sub">Mastercard •••• 4471</span></td><td>4,99 €</td><td><a href="#" class="section-link js-invoice">PDF</a></td></tr>
+          <tr><td>2025-03-14</td><td>Metinė prenumerata<br><span class="pay-sub">Mastercard •••• 4471</span></td><td>4,99 €</td><td><a href="#" class="section-link js-invoice">PDF</a></td></tr>
+          <tr><td>2024-09-02</td><td>Kuponas 6 mėn.<br><span class="pay-sub">AGATA partneris</span></td><td>0,00 €</td><td></td></tr>
+        </tbody>
+      </table>
+      <div class="modal-actions">
+        <button class="btn btn-secondary btn-block" data-close-modal>Uždaryti</button>
+      </div>
+    </div>
+  </div>
+
+  <div data-shell="footer"></div>
+
+  <div data-shell="player"></div>
+
+  <div data-shell="tabbar"></div>
+
+  <div data-shell="paywall"></div>
+
+</div>
+<script src="assets/pakartot-data.js?v=52"></script>
+<script src="assets/shell.js?v=52"></script>
+<script src="assets/app.js?v=52"></script>
+<script>
+  /* the same paid-up date and source the subscription page writes after a
+     payment or coupon, so both pages tell one story */
+  const subUntil = storeGet("pakartot_sub_until", "2027-03-14");
+  const byCoupon = storeGet("pakartot_sub_source", "paid") === "coupon";
+  document.querySelectorAll(".js-sub-until").forEach((el) => { el.textContent = subUntil; });
+  if (byCoupon) {
+    document.querySelector(".js-sub-date-label").textContent = "Galioja iki";
+    document.querySelector(".js-sub-price").remove();
+    document.querySelector(".js-sub-method").textContent = "Kuponas";
+    document.querySelector(".js-sub-paid-only").remove();
+  }
+
+  document.querySelectorAll("[data-sub-state]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-sub-state]").forEach(b => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      document.querySelectorAll("[data-sub-panel]").forEach(p => p.classList.toggle("is-active", p.dataset.subPanel === btn.dataset.subState));
+    });
+  });
+
+  /* the picked colour shows straight away on the profile and topbar avatars,
+     so the choice has a visible result */
+  document.getElementById("avatar-picker").addEventListener("change", (e) => {
+    const grad = `avatar-grad-${e.target.value}`;
+    document.querySelectorAll(".profile-hero .avatar, .account-menu .avatar").forEach((el) => {
+      el.className = el.className.replace(/avatar-grad-\d/, grad);
+    });
+    document.querySelector(".profile-hero").dataset.grad = e.target.value;
+  });
+
+  /* account modals: password change, cancel renewal, payment history (prototype: no server) */
+  const pick = (state) => document.querySelector(`[data-sub-state="${state}"]`).click();
+  document.querySelector(".js-confirm-cancel-renewal").addEventListener("click", (e) => {
+    closeModal(e.currentTarget);
+    pick("cancelled");
+    showToast("Automatinis pratęsimas atšauktas. Prieiga galioja iki 2027-03-14.");
+  });
+  document.querySelector(".js-renew").addEventListener("click", () => {
+    pick("active");
+    showToast("Automatinis pratęsimas atnaujintas");
+  });
+  document.querySelectorAll(".js-invoice").forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    showToast("Prototipe sąskaitos PDF nėra");
+  }));
+  document.getElementById("password-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const cur = document.getElementById("pw-current"), nw = document.getElementById("pw-new"), rep = document.getElementById("pw-repeat");
+    const ok = validateFields([
+      [cur, cur.value ? null : "Įveskite dabartinį slaptažodį."],
+      [nw, !nw.value ? "Įveskite naują slaptažodį." : nw.value.length < 8 ? "Slaptažodis turi būti bent 8 simbolių." : nw.value === cur.value ? "Naujas slaptažodis turi skirtis nuo dabartinio." : null],
+      [rep, rep.value !== nw.value || !rep.value ? "Slaptažodžiai nesutampa." : null],
+    ]);
+    if (!ok) return;
+    e.currentTarget.reset();
+    closeModal(cur);
+    showToast("Slaptažodis pakeistas");
+  });
+  applyRole();
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pakartot.lt — Pradžia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css?v=52">
+</head>
+<body data-page="home">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="app-shell">
+
+  <div data-shell="topbar"></div>
+
+  <main class="main" id="main" tabindex="-1">
+
+    <div data-shell="role-switch"></div>
+
+
+    <!-- no visible page title (as in Spotify's home); keeps one h1 for heading navigation -->
+    <h1 class="sr-only">Pakartot.lt pradžia</h1>
+
+    <!-- Registered-without-subscription banner (SV-23) -->
+    <section data-roles="registruotas" class="section">
+      <div class="hero hero-banner">
+        <div class="hero-content">
+          <div>
+            <div class="eyebrow">Prenumeratos dar neturite</div>
+            <h2>Įsigykite prenumeratą ir klausykitės be apribojimų</h2>
+          </div>
+          <div class="hero-actions">
+            <a href="subscription.html" class="btn btn-primary btn-sm">Įsigyti prenumeratą</a>
+            <a href="subscription.html#kuponas" class="btn btn-secondary btn-sm">Įvesti kuponą</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spotify-style home: horizontal rails, each with "Rodyti visus".
+         Same for every role; only playing/saving is gated. -->
+    <section class="section">
+      <h2 class="am-h2"><a class="am-h2-link" href="browse.html?type=songs">Populiarios dainos <span aria-hidden="true">›</span></a></h2>
+      <div class="rail" id="songs-rail"></div>
+    </section>
+
+    <section class="section">
+      <h2 class="am-h2"><a class="am-h2-link" href="browse.html?type=artists">Populiarūs atlikėjai <span aria-hidden="true">›</span></a></h2>
+      <div class="rail" id="artists-rail"></div>
+    </section>
+
+    <section class="section">
+      <h2 class="am-h2"><a class="am-h2-link" href="browse.html?type=releases">Populiarūs albumai ir singlai <span aria-hidden="true">›</span></a></h2>
+      <div class="rail" id="popular-rail"></div>
+    </section>
+
+    <section class="section">
+      <h2 class="am-h2"><a class="am-h2-link" href="browse.html?type=new">Neseniai įkelta <span aria-hidden="true">›</span></a></h2>
+      <div class="rail" id="new-rail"></div>
+    </section>
+
+    <section class="section">
+      <h2 class="am-h2"><a class="am-h2-link" href="browse.html?type=playlists">AGATA grojaraščiai <span aria-hidden="true">›</span></a></h2>
+      <div class="rail" id="playlists-rail"></div>
+    </section>
+
+  </main>
+
+  <div data-shell="footer"></div>
+
+  <div data-shell="player"></div>
+
+  <div data-shell="tabbar"></div>
+
+  <div data-shell="paywall"></div>
+
+
+</div>
+
+<script src="assets/pakartot-data.js?v=52"></script>
+<script src="assets/shell.js?v=52"></script>
+<script src="assets/app.js?v=52"></script>
+<script>
+  const set = (id, html) => { document.getElementById(id).innerHTML = html; };
+  const initialCover = (name) => `<span class="spotlight-cover"><span class="spotlight-initial">${name.slice(0, 1)}</span></span>`;
+
+  set("songs-rail", CATALOG.topSongs.map(t => coverTile(t.cover, t.title, t.artist, t.href)).join(""));
+
+  set("artists-rail", CATALOG.artists.filter(a => !a.memberOf && !a.generated && discographyOf(a).length).slice(0, 16).map(a => `<a class="card artist-card" href="artist.html?id=${a.id}">
+      <div class="cover">${a.cover || a.thumb ? `<img src="${a.cover || a.thumb}" alt="" loading="lazy">` : initialCover(a.name)}</div>
+      <div class="card-title">${a.name}</div>
+      <div class="card-sub">${a.meta.split(" ·")[0]}</div>
+    </a>`).join(""));
+
+  set("popular-rail", [
+    ...CATALOG.albums.slice(0, 4).map(a => coverTile(a.cover, a.title, `${a.year} · ${a.artist}`, `album.html?id=${a.id}`)),
+    ...CATALOG.singles.map(sg => { const ar = findArtistByName(sg.artist); return coverTile(sg.cover, sg.artist, "Singlas", ar ? `artist.html?id=${ar.id}` : "search.html"); }),
+  ].join(""));
+
+  /* newest first: this year's releases from the real catalogue */
+  set("new-rail", CATALOG.albums.filter(a => a.year === "2026" && a.cover).slice(0, 16)
+    .map(a => coverTile(a.cover, a.title, a.artist, `album.html?id=${a.id}`)).join(""));
+
+  set("playlists-rail", CATALOG.playlists.map(p =>
+    coverTile(p.cover, p.title, "AGATA kuruotas", `playlist.html?id=${p.id}`)).join(""));
+
+  /* Player.init() (run from app.js's own DOMContentLoaded handler, which
+     fires after this inline script finishes) already wires every
+     .js-play-context and [data-open-modal] element — binding them here
+     too would attach every handler twice */
+  applyRole();
+</script>
+</body>
+</html>

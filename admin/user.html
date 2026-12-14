@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Naudotojo kortelė — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .user-head { display: flex; align-items: center; gap: 18px; min-width: 0; }
+  .user-head h1 { font-size: var(--text-heading); }
+  .user-email { color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .user-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* "what is wrong for this person?" — three facts, answered at a glance */
+  .status-line { display: grid; gap: var(--gap); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 900px) { .status-line { grid-template-columns: minmax(0, 1fr); } }
+  .status-cell {
+    display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px;
+    border-radius: var(--radius-lg); background: var(--gelme); border: 1px solid transparent;
+    transition: border-color 0.15s ease;
+  }
+  a.status-cell:hover { border-color: var(--border-strong); }
+  .status-cell .s-icon { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .status-cell .s-icon svg { width: 15px; height: 15px; }
+  .status-cell.is-ok .s-icon { background: var(--accent-tint); color: var(--srove); }
+  .status-cell.is-warn .s-icon { background: var(--surface-3); color: var(--fg); }
+  .status-cell.is-danger .s-icon { background: var(--danger-tint); color: var(--danger-fg); }
+  .status-cell.is-danger { border-color: rgba(236, 0, 191, 0.45); }
+  .status-cell.is-warn { border-color: var(--border-strong); }
+  .s-k { display: block; color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
+  .s-v { display: block; color: var(--fg); font-family: var(--font-head); font-weight: 700; margin-top: 1px; }
+  .s-sub { display: block; color: var(--muted-2); font-size: var(--text-xs); margin-top: 1px; }
+
+  .block-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .block-note { color: var(--muted-2); font-size: var(--text-xs); margin-top: 8px; }
+  .pay-callout { margin: 0 22px 14px; }
+
+  .status-help { display: block; color: var(--muted); font-size: var(--text-xs); font-weight: 400; margin-top: 4px; }
+  .legend { margin-top: 14px; border-radius: var(--radius-md); background: var(--surface-2); }
+  .legend summary { cursor: pointer; padding: 10px 14px; font-family: var(--font-head); font-weight: 600; font-size: var(--text-sm); color: var(--fg-dim); list-style: none; display: flex; align-items: center; gap: 8px; }
+  .legend summary::-webkit-details-marker { display: none; }
+  .legend summary svg { width: 15px; height: 15px; color: var(--muted-2); transition: transform 0.15s ease; }
+  .legend[open] summary svg { transform: rotate(90deg); }
+  .legend dl { margin: 0; padding: 0 14px 12px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 14px; align-items: baseline; }
+  .legend dd { margin: 0; color: var(--muted); font-size: var(--text-xs); }
+  .legend dt.is-current .badge { outline: 2px solid var(--fg); outline-offset: 1px; }
+
+  .role-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .role-row:first-of-type { padding-top: 0; }
+  .role-row:last-of-type { border-bottom: 0; padding-bottom: 0; }
+  .role-row h3 { font-size: var(--text-sm); }
+  .role-row p { color: var(--muted); font-size: var(--text-xs); margin-top: 3px; }
+  .role-row .role-meta { color: var(--muted-2); font-size: var(--text-xs); margin-top: 6px; }
+
+  .action-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--border); }
+  .action-item strong { display: block; font-family: var(--font-head); font-size: var(--text-sm); }
+  .action-item span { color: var(--muted); font-size: var(--text-xs); }
+
+  .audit-mini li { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
+  .audit-mini li:first-child { padding-top: 0; }
+  .audit-mini li:last-child { border-bottom: 0; }
+  .audit-mini .when { color: var(--muted-2); font-size: var(--text-xs); }
+  .audit-mini .why { color: var(--muted); font-style: italic; }
+
+  /* actions that remove access or cannot be undone live apart from everyday ones */
+  .danger-zone { border: 1px solid rgba(236, 0, 191, 0.4); background: var(--bg); }
+  .danger-zone h2 { color: var(--danger-fg); }
+  .danger-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .danger-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--border); }
+  .danger-item strong { display: block; font-family: var(--font-head); font-size: var(--text-sm); }
+  .danger-item span { color: var(--muted); font-size: var(--text-xs); }
+
+  .proto-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .proto-pick a { font-size: var(--text-xs); }
+</style>
+</head>
+<body data-page="users">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+    <header class="page-head" id="head"></header>
+
+    <div id="anon-callout"></div>
+
+    <section class="status-line" id="status-line" aria-label="Būsena trumpai"></section>
+
+    <div class="cols cols-main-side">
+      <!-- ordered by why people call: can't log in, was charged, can't listen -->
+      <div class="stack">
+        <section class="panel" aria-labelledby="login-title" id="login-panel"></section>
+        <section class="panel flush" aria-labelledby="pay-title" id="pay-panel"></section>
+        <section class="panel" aria-labelledby="listen-title" id="listen-panel"></section>
+      </div>
+      <div class="stack">
+        <section class="panel" aria-labelledby="acc-title" id="acc-panel"></section>
+        <section class="panel" aria-labelledby="roles-title" id="roles-panel"></section>
+        <section class="panel" aria-labelledby="pl-title" id="pl-panel"></section>
+        <section class="panel tone-bedugne" aria-labelledby="hist-title" id="hist-panel"></section>
+      </div>
+    </div>
+
+    <section class="panel danger-zone" aria-labelledby="danger-title" id="danger-panel"></section>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Peržiūrėkite skirtingas būsenas:
+        <div class="proto-pick">
+          <a class="link" href="user.html?id=u1001">Aktyvi prenumerata</a> ·
+          <a class="link" href="user.html?id=u1004">Nepavyko nurašyti</a> ·
+          <a class="link" href="user.html?id=u1008">Pratęsimas išjungtas</a> ·
+          <a class="link" href="user.html?id=u1007">Kuponas</a> ·
+          <a class="link" href="user.html?id=u1002">Klausytojas PRO</a> ·
+          <a class="link" href="user.html?id=u1005">Nepatvirtintas el. paštas</a> ·
+          <a class="link" href="user.html?id=u1013">Grąžintas mokėjimas</a> ·
+          <a class="link" href="user.html?id=u1010">Administratorius</a> ·
+          <a class="link" href="user.html?id=u1018">Anonimizuota</a>
+        </div>
+        <div style="margin-top:6px"><span class="req-tag">AD-06</span> <span class="req-tag">AD-07</span> <span class="req-tag">AD-08</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- grant / extend membership (AD-08) -->
+<div class="modal-overlay" id="modal-extend" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="extend-title">
+    <div class="modal-head">
+      <p class="modal-title" id="extend-title">Suteikti ar pratęsti prenumeratą</p>
+      <button class="btn-icon btn-sm" type="button" data-close-modal aria-label="Uždaryti"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <form class="modal-body" id="extend-form" novalidate>
+      <p class="muted">Be mokėjimo – pvz., kompensacija ar AGATA sprendimas. Kitas automatinis nurašymas nukeliamas tiek pat.</p>
+      <div class="field">
+        <span class="field-label" id="ext-len-label">Trukmė</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="ext-len-label">
+          <label><input type="radio" name="ext-len" value="1"><span>1 mėn.</span></label>
+          <label><input type="radio" name="ext-len" value="6"><span>6 mėn.</span></label>
+          <label><input type="radio" name="ext-len" value="12" checked><span>12 mėn.</span></label>
+        </div>
+      </div>
+      <div class="callout" id="ext-preview"></div>
+      <div class="field">
+        <label for="ext-reason">Priežastis<span class="req" aria-hidden="true">*</span></label>
+        <textarea class="textarea" id="ext-reason" rows="2" required placeholder="Pvz., kompensacija už sutrikimą 2026-12-01" aria-describedby="ext-reason-hint"></textarea>
+        <span class="field-hint" id="ext-reason-hint">Įrašoma į audito žurnalą.</span>
+        <span class="field-error" id="ext-reason-err" hidden>Nurodykite priežastį.</span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close-modal>Grįžti</button>
+        <button class="btn btn-primary" type="submit">Suteikti</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- "mark refunded" is the shared Admin.refundDialog (admin-shell.js) -->
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+  const A = Admin;
+  const u = userById(A.param("id")) || userById("u1001");
+  let isAnon = !!u.anonymized;
+  let isAdmin = u.role === "admin";
+  document.title = `${u.name} — Pakartot.lt administravimas`;
+
+  /* the role a user falls back to when PRO/admin is taken away (AD-07 acceptance 2) */
+  const hasListening = () => ["aktyvi", "kuponas", "rankine", "atsaukta", "nepavyko"].includes(u.sub.status);
+  const baseRole = () => hasListening() ? "klausytojas" : "registruotas";
+  const payments = () => PAYMENTS.filter(p => p.userId === u.id).sort((a, b) => b.date.localeCompare(a.date));
+  const hasPassword = () => u.methods.includes("El. paštas");
+
+  const userAudit = () => AUDIT.filter(a => a.targetHref === `user.html?id=${u.id}`);
+  const auditHref = () => `audit.html?q=${encodeURIComponent(u.email)}`;
+
+  function addAudit(action, from, to, reason, object) {
+    AUDIT.unshift({ time: A.nowStamp(), admin: ADMIN.name, action, object: object || "naudotojas", target: u.email, targetHref: `user.html?id=${u.id}`, from, to, reason });
+    renderHistory();
+  }
+  const done = msg => A.toast(msg, { audit: true, href: auditHref() });
+
+  /* ---------------- header ---------------- */
+  function renderHead() {
+    document.getElementById("head").innerHTML = `
+      <div>
+        <nav class="crumbs" aria-label="Kelias"><a href="users.html">Naudotojai</a><span aria-hidden="true">/</span><span>${A.esc(u.id)}</span></nav>
+        <div class="user-head">
+          ${A.avatar(u, "lg")}
+          <div style="min-width:0">
+            <h1>${A.esc(u.name)}</h1>
+            <div class="user-email"><span>${A.esc(u.email)}</span></div>
+            <div class="user-badges">${A.roleBadge(u.role)} ${isAdmin ? "" : A.subBadge(u)}</div>
+          </div>
+        </div>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-ghost btn-sm" href="${auditHref()}">${A.icon("shield")} Audito įrašai</a>
+      </div>`;
+  }
+
+  /* ---------------- status line: the answer in two seconds ---------------- */
+  function renderStatusLine() {
+    const el = document.getElementById("status-line");
+    el.hidden = isAnon;
+    if (isAnon) { el.innerHTML = ""; return; }
+    const s = u.sub;
+
+    const login = !u.verified
+      ? { tone: "warn", v: "Ne – el. paštas nepatvirtintas", sub: `Registravosi ${A.date(u.registered)}` }
+      : { tone: "ok", v: "Taip", sub: `Paskutinį kartą ${u.lastLogin}` };
+
+    let listen;
+    if (isAdmin) listen = { tone: "ok", v: "Taip – administratorius", sub: "Be prenumeratos" };
+    else if (s.status === "nepavyko") listen = { tone: "danger", v: "Kol kas taip", sub: `Nurašymas nepavyko, bandoma vėl ${A.date(s.retry)}` };
+    else if (s.status === "atsaukta") listen = { tone: "ok", v: `Taip, iki ${A.date(s.until)}`, sub: "Pratęsimas išjungtas" };
+    else if (hasListening()) listen = { tone: "ok", v: `Taip, iki ${A.date(s.until)}`, sub: SUB_LABELS[s.status] };
+    else if (s.status === "pasibaigusi") listen = { tone: "warn", v: "Ne – prenumerata baigėsi", sub: A.date(s.until) };
+    else listen = { tone: "warn", v: "Ne – prenumeratos nėra", sub: "Registruotas naudotojas" };
+
+    const last = payments()[0];
+    const pay = !last
+      ? { tone: "ok", v: "Mokėjimų nėra", sub: "" }
+      : { tone: last.status === "nepavyko" ? "danger" : "ok", v: `${A.money(last.amount)} · ${PAYMENT_LABELS[last.status]}`, sub: `${A.dateTime(last.date)}${last.error ? ` · ${last.error}` : ""}` };
+
+    const ico = { ok: "check", warn: "alert", danger: "alert" };
+    const word = { ok: "Gerai", warn: "Dėmesio", danger: "Problema" };
+    const cell = (href, k, x) => `
+      <a class="status-cell is-${x.tone}" href="${href}">
+        <span class="s-icon">${A.icon(ico[x.tone])}<span class="sr-only">${word[x.tone]}:</span></span>
+        <span><span class="s-k">${k}</span><span class="s-v">${A.esc(x.v)}</span>${x.sub ? `<span class="s-sub">${A.esc(x.sub)}</span>` : ""}</span>
+      </a>`;
+    el.innerHTML = cell("#login-panel", "Gali prisijungti", login) + cell("#listen-panel", "Gali klausytis", listen) + cell("#pay-panel", "Paskutinis mokėjimas", pay);
+  }
+
+  /* ---------------- 1. can't log in ---------------- */
+  let resetSentAt = null;
+  /* one-time reset link handed over by phone when the e-mail never arrives.
+     Same link as in the e-mail; a new link cancels the previous one. */
+  let resetLink = null;
+  function renderLogin() {
+    const el = document.getElementById("login-panel");
+    if (isAnon) {
+      el.innerHTML = `<div class="panel-head"><h2 id="login-title">Negali prisijungti?</h2></div><p class="muted small">Paskyra anonimizuota – prisijungti nebegalima.</p>`;
+      return;
+    }
+    el.innerHTML = `
+      <div class="panel-head">
+        <div><h2 id="login-title">Negali prisijungti?</h2><p class="panel-sub">El. pašto patvirtinimas ir slaptažodis.</p></div>
+        ${u.verified ? `<span class="badge badge-ok">${A.icon("check")}El. paštas patvirtintas</span>` : '<span class="badge badge-warn badge-dot">El. paštas nepatvirtintas</span>'}
+      </div>
+      ${!u.verified ? `<div class="callout callout-warn" style="margin-bottom:16px">${A.icon("mail")}<div><strong>Naudotojas negali prisijungti, kol nepatvirtins el. pašto.</strong> Patvirtinkite rankiniu būdu, jei įsitikinote, kad adresas jo.</div></div>` : ""}
+      <div class="kv">
+        <div class="kv-row"><span class="kv-label">El. paštas</span><span class="kv-value">${A.esc(u.email)}</span></div>
+        <div class="kv-row"><span class="kv-label">Prisijungimo būdai</span><span class="kv-value">${u.methods.length ? u.methods.join(", ") : "—"}</span></div>
+        <div class="kv-row"><span class="kv-label">Paskutinis prisijungimas</span><span class="kv-value tabular">${u.lastLogin}</span></div>
+      </div>
+      <div class="block-actions">
+        ${!u.verified ? `<button class="btn btn-primary btn-sm" type="button" id="verify">${A.icon("check")} Patvirtinti el. paštą rankiniu būdu</button>` : ""}
+        <button class="btn btn-secondary btn-sm" type="button" id="reset" ${resetSentAt || !hasPassword() ? "disabled" : ""}>${A.icon("key")} Siųsti slaptažodžio keitimo nuorodą</button>
+        <button class="btn btn-quiet btn-sm" type="button" id="reset-link" ${resetSentAt || !hasPassword() ? "disabled" : ""}>${A.icon("copy")} Sukurti vienkartinę nuorodą</button>
+        ${!u.verified ? `<button class="btn btn-quiet btn-sm" type="button" id="resend">${A.icon("mail")} Siųsti patvirtinimo laišką dar kartą</button>` : ""}
+      </div>
+      ${resetLink ? `
+      <div class="field" style="margin-top:14px">
+        <label for="reset-link-value">Vienkartinė slaptažodžio keitimo nuoroda</label>
+        <div style="display:flex;gap:8px">
+          <input class="input mono" id="reset-link-value" readonly value="${resetLink.url}" aria-describedby="reset-link-hint">
+          <button class="btn btn-secondary btn-sm" type="button" id="reset-link-copy">${A.icon("copy")} Kopijuoti</button>
+        </div>
+        <span class="field-hint" id="reset-link-hint">Galioja iki ${resetLink.until}, tinka vieną kartą. Perduokite tik įsitikinę, kad kalbate su paskyros savininku. Ankstesnės nuorodos nebegalioja.</span>
+      </div>` : ""}
+      <p class="block-note" aria-live="polite">${!hasPassword() ? "Jungiasi tik per Google – slaptažodžio neturi, todėl keitimo nuoroda nekuriama." : resetLink ? `Nuoroda sukurta ${resetSentAt}. Kitą galima kurti ar siųsti po 15 min.` : resetSentAt ? `Nuoroda išsiųsta ${resetSentAt} adresu ${A.esc(u.email)}. Kitą galima siųsti po 15 min.` : "Nuoroda galioja 1 val. Jei laiškas neateina, sukurkite vienkartinę nuorodą ir perduokite ją telefonu ar kitu kanalu."}</p>`;
+
+    const v = document.getElementById("verify");
+    if (v) v.addEventListener("click", () => A.confirmAction({
+      title: "Patvirtinti el. paštą rankiniu būdu?",
+      body: `<p>Patvirtinkite tik tada, kai įsitikinote, kad adresas <strong>${A.esc(u.email)}</strong> priklauso šiam žmogui (pvz., jis rašė iš šio adreso).</p>`,
+      reason: true, confirmLabel: "Patvirtinti",
+      onConfirm: reason => { u.verified = true; addAudit("Patvirtino el. paštą rankiniu būdu", "Nepatvirtintas", "Patvirtintas", reason); renderAll(); done("El. paštas patvirtintas"); },
+    }));
+    document.getElementById("reset").addEventListener("click", () => {
+      resetSentAt = new Date().toTimeString().slice(0, 5); resetLink = null;
+      addAudit("Išsiuntė slaptažodžio atkūrimo laišką", null, null, null);
+      renderLogin(); done(`Slaptažodžio keitimo nuoroda išsiųsta: ${A.esc(u.email)}`);
+    });
+    document.getElementById("reset-link").addEventListener("click", () => A.confirmAction({
+      title: "Sukurti vienkartinę nuorodą?",
+      body: `<p>Nuoroda leidžia nustatyti naują slaptažodį paskyrai <strong>${A.esc(u.email)}</strong> – tai tas pats, kas prieiga prie paskyros. Perduokite ją tik įsitikinę, kad kalbate su savininku. Galioja 1 val., tinka vieną kartą; ankstesnės nuorodos nebegalios.</p>`,
+      reason: true, reasonPlaceholder: "Pvz., skambino, laiškas neateina; tapatybė patikrinta pagal …", confirmLabel: "Sukurti nuorodą",
+      onConfirm: reason => {
+        const now = new Date();
+        resetSentAt = now.toTimeString().slice(0, 5);
+        const until = new Date(now.getTime() + 3600e3).toTimeString().slice(0, 5);
+        const token = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+        resetLink = { url: `https://pakartot.lt/slaptazodis?t=${token}`, until };
+        addAudit("Sukūrė vienkartinę slaptažodžio keitimo nuorodą", null, null, reason);
+        renderLogin(); done("Vienkartinė nuoroda sukurta");
+        document.getElementById("reset-link-value").select();
+      },
+    }));
+    const lc = document.getElementById("reset-link-copy");
+    if (lc) lc.addEventListener("click", () => {
+      const input = document.getElementById("reset-link-value");
+      input.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(input.value) : Promise.reject()).then(
+        () => A.toast("Nuoroda nukopijuota"),
+        () => A.toast("Nukopijuokite pažymėtą nuorodą (Ctrl+C)"));
+    });
+    const rs = document.getElementById("resend");
+    if (rs) rs.addEventListener("click", () => { addAudit("Pakartotinai išsiuntė patvirtinimo laišką", null, null, null); done("Patvirtinimo laiškas išsiųstas"); });
+  }
+
+  /* ---------------- 2. was charged ---------------- */
+  function renderPayments() {
+    const list = payments();
+    const s = u.sub;
+    const el = document.getElementById("pay-panel");
+    const failed = s.status === "nepavyko" ? list.find(p => p.status === "nepavyko") : null;
+    el.innerHTML = `
+      <div class="panel-head">
+        <div><h2 id="pay-title">Buvo nuskaičiuota?</h2><p class="panel-sub">Paysera mokėjimai. Pinigai grąžinami Paysera savitarnoje, čia tik pažymima.</p></div>
+      </div>
+      ${failed ? `<div class="callout callout-danger pay-callout">${A.icon("alert")}<div><strong>Automatinis nurašymas nepavyko ${A.date(failed.date)}${failed.error ? ` – ${A.esc(failed.error)}` : ""}.</strong><br>
+        Pakartotinis bandymas ${A.date(s.retry)}. Jei nepavyks, prenumerata baigsis ir naudotojas taps Registruotu – jam bus išsiųstas laiškas su nuoroda atnaujinti kortelę.</div></div>` : ""}
+      ${list.length ? `
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th scope="col">Data</th><th scope="col">Tipas</th><th scope="col" class="num">Suma</th><th scope="col">Būsena</th><th scope="col">Paysera nr.</th><th scope="col" class="col-actions"><span class="sr-only">Veiksmai</span></th></tr></thead>
+          <tbody>${list.map(p => `
+            <tr>
+              <td class="tabular nowrap">${A.dateTime(p.date)}</td>
+              <td>${PAYMENT_TYPES[p.type]}${p.error ? `<span class="cell-sub text-danger">${A.esc(p.error)}</span>` : ""}${p.refund ? `<span class="cell-sub">${A.refundNote(p)}</span>` : ""}</td>
+              <td class="num">${p.refund ? `<s class="muted-2">${A.money(p.amount)}</s>` : A.money(p.amount)}</td>
+              <td>${A.paymentBadge(p.status)}</td>
+              <td class="mono nowrap">${p.paysera}${p.refund ? `<span class="cell-sub mono">${A.esc(p.refund.ref)}</span>` : ""}</td>
+              <td class="col-actions">${p.status === "apmoketa" && !isAnon ? `<button class="btn btn-quiet btn-sm" type="button" data-refund="${p.id}" id="refund-${p.id}" aria-label="Pažymėti grąžintu: ${p.paysera}">${A.icon("undo")} Pažymėti grąžintu</button>` : ""}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-foot"><span>Mokėjimo būdas: ${s.card ? A.esc(s.card) : "kortelė neišsaugota"}</span><span>Kortelės duomenys saugomi tik Paysera</span></div>`
+      : `<div class="empty" style="padding:8px 22px 24px;align-items:flex-start;text-align:left"><span>Mokėjimų nėra – naudotojas dar nieko nepirko.</span></div>`}`;
+  }
+  document.getElementById("pay-panel").addEventListener("click", e => {
+    const b = e.target.closest("[data-refund]"); if (!b) return;
+    A.refundDialog(PAYMENTS.find(p => p.id === b.dataset.refund), u, () => renderAll());
+  });
+
+  /* ---------------- 3. can't listen ---------------- */
+  const LEGEND_ORDER = ["aktyvi", "kuponas", "rankine", "atsaukta", "nepavyko", "pasibaigusi", "nera"];
+  function legend() {
+    const cur = u.sub.status;
+    return `
+      <details class="legend">
+        <summary>${A.icon("right")} Ką reiškia prenumeratos būsenos?</summary>
+        <dl>${LEGEND_ORDER.map(k => `<dt${k === cur ? ' class="is-current"' : ""}>${A.subBadge({ sub: { status: k } })}${k === cur ? '<span class="sr-only"> (dabartinė)</span>' : ""}</dt><dd>${SUB_HELP[k]}</dd>`).join("")}</dl>
+      </details>`;
+  }
+
+  function renderListen() {
+    const s = u.sub;
+    const el = document.getElementById("listen-panel");
+    const head = extra => `<div class="panel-head"><div><h2 id="listen-title">Negali klausytis?</h2><p class="panel-sub">Prenumerata ir klausymo prieiga.</p></div>${extra || ""}</div>`;
+    if (isAdmin) {
+      el.innerHTML = head() + `<div class="callout">${A.icon("info")}<div>Administratorius svetainėje turi visas Klausytojo PRO teises be prenumeratos. Jo perklausos į atlyginimų statistiką neįskaičiuojamos.</div></div>`;
+      return;
+    }
+    if (isAnon) { el.innerHTML = head() + `<p class="muted small">Prenumeratos nėra – paskyra anonimizuota.</p>`; return; }
+
+    let alert = "";
+    if (s.status === "nepavyko") {
+      alert = `<div class="callout callout-danger" style="margin-bottom:16px">${A.icon("alert")}<div>Kol kas klauso. Jei pakartotinis nurašymas ${A.date(s.retry)} nepavyks, prieiga baigsis – žr. „Buvo nuskaičiuota?“ aukščiau.</div></div>`;
+    } else if (s.status === "atsaukta") {
+      alert = `<div class="callout callout-warn" style="margin-bottom:16px">${A.icon("info")}<div>Automatinis pratęsimas išjungtas. Prenumerata galioja iki <strong>${A.date(s.until)}</strong>, po to – Registruotas.</div></div>`;
+    } else if (s.reminderSent) {
+      alert = `<div class="callout" style="margin-bottom:16px">${A.icon("mail")}<div>Priminimas apie artėjantį nurašymą išsiųstas ${A.date(s.reminderSent)}.</div></div>`;
+    } else if (s.note) {
+      alert = `<div class="callout" style="margin-bottom:16px">${A.icon("info")}<div>${A.esc(s.note)}</div></div>`;
+    }
+
+    const canStopRenew = s.autoRenew && ["aktyvi", "nepavyko"].includes(s.status);
+    el.innerHTML = head() + `
+      ${alert}
+      <div class="kv">
+        <div class="kv-row"><span class="kv-label">Būsena</span><span class="kv-value">${A.subBadge(u)}<span class="status-help">${SUB_HELP[s.status]}</span></span></div>
+        ${s.status !== "nera" ? `
+        <div class="kv-row"><span class="kv-label">Šaltinis</span><span class="kv-value">${SUB_SOURCE[s.source] || "—"}${s.coupon ? ` <span class="cell-sub mono">${s.coupon}</span>` : ""}</span></div>
+        <div class="kv-row"><span class="kv-label">${s.status === "pasibaigusi" ? "Baigėsi" : "Galioja iki"}</span><span class="kv-value tabular">${A.date(s.until)}</span></div>
+        <div class="kv-row"><span class="kv-label">Kitas nurašymas</span><span class="kv-value tabular">${s.nextCharge && s.autoRenew ? `${A.date(s.nextCharge)} · ${A.money(SETTINGS.price.value)}` : '<span class="muted">Nebus</span>'}</span></div>
+        <div class="kv-row"><span class="kv-label">Automatinis pratęsimas</span><span class="kv-value">${s.autoRenew ? "Įjungtas" : '<span class="muted">Išjungtas</span>'}</span></div>` : ""}
+      </div>
+      ${legend()}
+      <div class="block-actions">
+        <button class="btn btn-secondary btn-sm" type="button" data-open-modal="modal-extend" id="extend-btn">${A.icon("plus")} ${s.status === "nera" || s.status === "pasibaigusi" ? "Suteikti prenumeratą" : "Suteikti ar pratęsti"}</button>
+        ${canStopRenew ? `<button class="btn btn-ghost btn-sm" type="button" id="stop-renew">Išjungti automatinį pratęsimą</button>` : ""}
+      </div>`;
+
+    const cr = document.getElementById("stop-renew");
+    if (cr) cr.addEventListener("click", () => A.confirmAction({
+      title: "Išjungti automatinį pratęsimą?",
+      body: `<p>Kortelė nebebus apmokestinta. Prenumerata galios iki <strong>${A.date(s.until)}</strong>, tada naudotojas taps Registruotu. Naudotojui išsiunčiamas patvirtinimo laiškas.</p>`,
+      reason: true, confirmLabel: "Išjungti pratęsimą",
+      onConfirm: reason => {
+        const from = SUB_LABELS[s.status];
+        s.autoRenew = false; s.status = "atsaukta"; s.nextCharge = null;
+        addAudit("Išjungė automatinį pratęsimą", from, SUB_LABELS.atsaukta, reason, "prenumerata");
+        renderAll(); done("Automatinis pratęsimas išjungtas");
+      },
+    }));
+  }
+
+  /* ---------------- extend modal ---------------- */
+  function addMonths(iso, m) {
+    const d = new Date(iso + "T12:00:00");
+    d.setMonth(d.getMonth() + m);
+    return d.toISOString().slice(0, 10);
+  }
+  function extendBase() {
+    const s = u.sub;
+    return (s.until && s.until > TODAY && s.status !== "pasibaigusi") ? s.until : TODAY;
+  }
+  function updateExtendPreview() {
+    const m = +document.querySelector('input[name="ext-len"]:checked').value;
+    const base = extendBase();
+    const to = addMonths(base, m);
+    document.getElementById("ext-preview").innerHTML = `${A.icon("calendar")}<div>${base === TODAY ? "Prenumerata galios" : `Galiojimas nukeliamas nuo <strong>${base}</strong>`} iki <strong>${to}</strong>.${u.sub.autoRenew ? ` Kitas nurašymas – ${to}.` : ""}</div>`;
+  }
+  document.querySelectorAll('input[name="ext-len"]').forEach(r => r.addEventListener("change", updateExtendPreview));
+  document.getElementById("extend-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const r = document.getElementById("ext-reason");
+    if (!r.value.trim()) { r.setAttribute("aria-invalid", "true"); document.getElementById("ext-reason-err").hidden = false; r.focus(); return; }
+    const m = +document.querySelector('input[name="ext-len"]:checked').value;
+    const s = u.sub;
+    const from = s.until ? `iki ${s.until}` : "Nėra";
+    const to = addMonths(extendBase(), m);
+    s.until = to;
+    if (s.autoRenew) s.nextCharge = to;
+    if (["nera", "pasibaigusi"].includes(s.status)) { s.status = "rankine"; s.source = "rankinis"; }
+    if (u.role === "registruotas") u.role = "klausytojas";
+    addAudit(`Suteikė prenumeratą (${m} mėn.)`, from, `iki ${to}`, r.value.trim(), "prenumerata");
+    r.value = ""; r.removeAttribute("aria-invalid"); document.getElementById("ext-reason-err").hidden = true;
+    renderAll();
+    A.closeModal("modal-extend");
+    done(`Prenumerata galioja iki ${to}`);
+  });
+
+  /* ---------------- account (AD-07 edit) + data copy ---------------- */
+  let editing = false;
+  function renderAccount() {
+    const el = document.getElementById("acc-panel");
+    if (editing) {
+      el.innerHTML = `
+        <div class="panel-head"><h2 id="acc-title">Paskyra</h2></div>
+        <form id="acc-form" novalidate>
+          <div class="field"><label for="f-name">Vardas</label><input class="input" id="f-name" value="${A.esc(u.name)}"></div>
+          <div class="field"><label for="f-email">El. paštas</label><input class="input" id="f-email" type="email" value="${A.esc(u.email)}" aria-describedby="f-email-hint"><span class="field-hint" id="f-email-hint">Pakeitus adresą, naudotojui išsiunčiamas patvirtinimo laiškas naujuoju adresu.</span><span class="field-error" id="f-email-err" hidden></span></div>
+          <div class="field"><label for="f-birth">Gimimo data</label><input class="input" id="f-birth" type="date" value="${u.birth}" aria-describedby="f-birth-hint"><span class="field-hint" id="f-birth-hint">Nuo jos priklauso 18+ įrašų grojimas.</span></div>
+          <div class="modal-actions" style="margin-top:4px">
+            <button class="btn btn-ghost btn-sm" type="button" id="acc-revert">Atkurti</button>
+            <button class="btn btn-primary btn-sm" type="submit">Išsaugoti</button>
+          </div>
+        </form>`;
+      document.getElementById("acc-revert").addEventListener("click", () => { editing = false; renderAccount(); document.getElementById("acc-edit").focus(); });
+      document.getElementById("acc-form").addEventListener("submit", e => {
+        e.preventDefault();
+        const em = document.getElementById("f-email");
+        const err = document.getElementById("f-email-err");
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value.trim())) {
+          em.setAttribute("aria-invalid", "true"); err.textContent = "Įveskite tinkamą el. pašto adresą."; err.hidden = false; em.focus(); return;
+        }
+        if (USERS.some(x => x.id !== u.id && x.email.toLowerCase() === em.value.trim().toLowerCase())) {
+          em.setAttribute("aria-invalid", "true"); err.textContent = "Šis el. paštas jau naudojamas kitos paskyros."; err.hidden = false; em.focus(); return;
+        }
+        const changes = [];
+        const nm = document.getElementById("f-name").value.trim();
+        if (nm !== u.name) { changes.push(["Vardas", u.name, nm]); u.name = nm; }
+        if (em.value.trim() !== u.email) { changes.push(["El. paštas", u.email, em.value.trim()]); u.email = em.value.trim(); u.verified = false; }
+        const b = document.getElementById("f-birth").value;
+        if (b !== u.birth) { changes.push(["Gimimo data", u.birth, b]); u.birth = b; }
+        changes.forEach(c => addAudit(`Pakeitė: ${c[0]}`, c[1], c[2], null));
+        editing = false; renderAll();
+        document.getElementById("acc-edit").focus();
+        if (changes.length) done("Paskyros duomenys išsaugoti"); else A.toast("Pakeitimų nėra");
+      });
+      document.getElementById("f-name").focus();
+      return;
+    }
+    el.innerHTML = `
+      <div class="panel-head">
+        <h2 id="acc-title">Paskyra</h2>
+        ${isAnon ? "" : `<button class="btn btn-ghost btn-sm" type="button" id="acc-edit">${A.icon("edit")} Redaguoti</button>`}
+      </div>
+      <div class="kv">
+        <div class="kv-row"><span class="kv-label">Vardas</span><span class="kv-value">${A.esc(u.name)}</span></div>
+        <div class="kv-row"><span class="kv-label">El. paštas</span><span class="kv-value">${A.esc(u.email)}${u.verified ? "" : `<span class="cell-sub">Nepatvirtintas</span>`}</span></div>
+        <div class="kv-row"><span class="kv-label">Gimimo data</span><span class="kv-value tabular">${u.birth}</span></div>
+        <div class="kv-row"><span class="kv-label">Registravosi</span><span class="kv-value tabular">${u.registered}</span></div>
+        <div class="kv-row"><span class="kv-label">Naujienlaiškis</span><span class="kv-value">${u.marketing ? "Sutiko" : '<span class="muted">Nesutiko</span>'}</span></div>
+      </div>
+      ${isAnon ? "" : `
+      <div class="action-item">
+        <div><strong>Duomenų kopija</strong><span>JSON failas pagal BDAR prašymą</span></div>
+        <button class="btn btn-ghost btn-sm" type="button" id="export">${A.icon("download")} JSON</button>
+      </div>`}`;
+
+    const ed = document.getElementById("acc-edit");
+    if (ed) ed.addEventListener("click", () => { editing = true; renderAccount(); });
+    const ex = document.getElementById("export");
+    if (ex) ex.addEventListener("click", () => {
+      addAudit("Eksportavo naudotojo duomenis (JSON)", null, null, null);
+      done(`Atsisiunčiama: pakartot-${u.id}.json`);
+    });
+  }
+
+  /* ---------------- roles (AD-07) ---------------- */
+  function renderRoles() {
+    const isPro = u.role === "pro";
+    const el = document.getElementById("roles-panel");
+    el.innerHTML = `
+      <div class="panel-head"><div><h2 id="roles-title">Rolės</h2><p class="panel-sub">Šias roles gali suteikti tik administratorius. Įsigalioja per 1 min.</p></div></div>
+      <div class="role-row">
+        <div>
+          <h3 id="pro-l">Klausytojas PRO</h3>
+          <p>Originalų parsisiuntimas ZIP archyvu (kūrinys, albumas ar grojaraštis), iki ${SETTINGS.downloadLimit.value} kūrinių per valandą.</p>
+          ${isPro && u.proSince ? `<div class="role-meta">Suteikta ${u.proSince}${u.proReason ? ` · „${A.esc(u.proReason)}“` : ""}</div>` : ""}
+        </div>
+        <label class="switch"><input type="checkbox" id="sw-pro" aria-labelledby="pro-l" ${isPro ? "checked" : ""} ${isAnon || isAdmin ? "disabled" : ""}></label>
+      </div>
+      <div class="role-row">
+        <div>
+          <h3 id="adm-l">Administratorius</h3>
+          <p>Pilna prieiga prie administravimo. Prisijungiant reikės 2FA kodo.</p>
+          ${isAdmin ? `<div class="role-meta">${u.twoFa ? "2FA įjungta" : "2FA dar nenustatyta"}</div>` : ""}
+        </div>
+        <label class="switch"><input type="checkbox" id="sw-adm" aria-labelledby="adm-l" ${isAdmin ? "checked" : ""} ${isAnon || u.id === "u1011" ? "disabled" : ""}></label>
+      </div>
+      ${u.id === "u1011" ? `<p class="small muted-2" style="margin-top:10px">Savo administratoriaus rolės atimti negalite.</p>` : ""}`;
+
+    document.getElementById("sw-pro").addEventListener("change", e => {
+      const on = e.target.checked; e.target.checked = !on; /* stay put until confirmed */
+      A.confirmAction(on ? {
+        title: "Suteikti Klausytojo PRO rolę?",
+        body: `<p><strong>${A.esc(u.name)}</strong> galės parsisiųsti originalius failus kompiuteryje. Rolė neterminuota, kol jos neatimsite.</p>`,
+        reason: true, reasonPlaceholder: "Pvz., radijo stotis „…“, AGATA sutartis Nr. …", confirmLabel: "Suteikti PRO",
+        onConfirm: reason => { const from = ROLE_LABELS[u.role]; u.role = "pro"; u.proSince = TODAY; u.proReason = reason; addAudit("Suteikė Klausytojo PRO rolę", from, ROLE_LABELS.pro, reason); renderAll(); done("Klausytojo PRO rolė suteikta"); },
+      } : {
+        title: "Atimti Klausytojo PRO rolę?",
+        body: `<p>Parsisiuntimai išjungiami iš karto. Naudotojo rolė bus nustatyta pagal prenumeratą: <strong>${ROLE_LABELS[baseRole()]}</strong>.</p>`,
+        reason: true, danger: true, confirmLabel: "Atimti PRO",
+        onConfirm: reason => { u.role = baseRole(); addAudit("Atėmė Klausytojo PRO rolę", ROLE_LABELS.pro, ROLE_LABELS[u.role], reason); renderAll(); done("PRO rolė atimta"); },
+      });
+    });
+
+    document.getElementById("sw-adm").addEventListener("change", e => {
+      const on = e.target.checked; e.target.checked = !on;
+      A.confirmAction(on ? {
+        title: "Suteikti administratoriaus rolę?",
+        body: `<p><strong>${A.esc(u.name)}</strong> matys visų naudotojų duomenis, mokėjimus ir galės keisti nustatymus. Kito prisijungimo metu turės nustatyti 2FA.</p>`,
+        reason: true, confirmLabel: "Suteikti", typeToConfirm: u.email,
+        onConfirm: reason => { const from = ROLE_LABELS[u.role]; u.role = "admin"; u.twoFa = false; addAudit("Suteikė administratoriaus rolę", from, ROLE_LABELS.admin, reason); renderAll(); done("Administratoriaus rolė suteikta"); },
+      } : {
+        title: "Atimti administratoriaus rolę?",
+        body: `<p>Prieiga prie administravimo panaikinama iš karto. Rolė bus nustatyta pagal prenumeratą: <strong>${ROLE_LABELS[baseRole()]}</strong>.</p>`,
+        reason: true, danger: true, confirmLabel: "Atimti",
+        onConfirm: reason => { u.role = baseRole(); addAudit("Atėmė administratoriaus rolę", ROLE_LABELS.admin, ROLE_LABELS[u.role], reason); renderAll(); done("Administratoriaus rolė atimta"); },
+      });
+    });
+  }
+
+  /* ---------------- playlists (read-only summary) ---------------- */
+  function renderPlaylists() {
+    document.getElementById("pl-panel").innerHTML = `
+      <div class="panel-head"><div><h2 id="pl-title">Grojaraščiai</h2><p class="panel-sub">${u.playlists ? A.plural(u.playlists, ["grojaraštis", "grojaraščiai", "grojaraščių"]) + " · privatūs, kol naudotojas jais nepasidalija" : "Naudotojas grojaraščių nesukūrė."}</p></div></div>
+      ${u.playlists ? `<p class="small muted-2">Pasidalintą grojaraštį galima nukopijuoti į naują AGATA grojaraštį. <a class="link" href="playlists.html?owner=${u.id}#user-playlists">Rodyti naudotojo grojaraščius →</a></p>` : ""}`;
+  }
+
+  /* ---------------- danger zone ---------------- */
+  function renderDanger() {
+    const el = document.getElementById("danger-panel");
+    el.hidden = isAnon;
+    if (isAnon) { el.innerHTML = ""; return; }
+    const s = u.sub;
+    const canEnd = !isAdmin && hasListening();
+    el.innerHTML = `
+      <div class="panel-head"><div><h2 id="danger-title">Pavojinga zona</h2><p class="panel-sub">Veiksmai, kurie atima prieigą arba yra negrįžtami. Kiekvienas prašo priežasties.</p></div></div>
+      <div class="danger-list">
+        <div class="danger-item">
+          <div><strong>Nutraukti prenumeratą</strong><span>${canEnd ? "Klausymo prieiga panaikinama per 1 val. Pinigai automatiškai negrąžinami." : isAdmin ? "Administratorius prenumeratos neturi." : "Aktyvios prenumeratos nėra."}</span></div>
+          <button class="btn btn-danger-ghost btn-sm" type="button" id="end-sub" ${canEnd ? "" : "disabled"}>Nutraukti prenumeratą</button>
+        </div>
+        <div class="danger-item">
+          <div><strong>Anonimizuoti (BDAR 17 str.)</strong><span>${isAdmin ? "Pirmiausia atimkite administratoriaus rolę." : "Negrįžtama. Mokėjimų įrašai lieka apskaitai."}</span></div>
+          <button class="btn btn-danger-ghost btn-sm" type="button" id="anon" ${isAdmin ? "disabled" : ""}>Anonimizuoti</button>
+        </div>
+      </div>`;
+
+    document.getElementById("end-sub").addEventListener("click", () => A.confirmAction({
+      title: "Nutraukti prenumeratą dabar?",
+      body: `<p>Klausymo prieiga bus panaikinta per 1 val., automatinis pratęsimas išjungtas. Naudotojas taps ${u.role === "pro" ? "Klausytoju PRO be prenumeratos" : "Registruotu"}.</p><p class="muted">Pinigai automatiškai negrąžinami – jei reikia, grąžinkite Paysera savitarnoje ir pažymėkite mokėjimą skiltyje „Buvo nuskaičiuota?“.</p>`,
+      reason: true, danger: true, confirmLabel: "Nutraukti prenumeratą",
+      onConfirm: reason => {
+        const from = SUB_LABELS[s.status];
+        s.status = "pasibaigusi"; s.autoRenew = false; s.nextCharge = null; s.until = TODAY;
+        if (u.role === "klausytojas") u.role = "registruotas";
+        addAudit("Nutraukė prenumeratą", from, SUB_LABELS.pasibaigusi, reason, "prenumerata");
+        renderAll(); done("Prenumerata nutraukta");
+      },
+    }));
+    document.getElementById("anon").addEventListener("click", () => A.confirmAction({
+      title: "Anonimizuoti paskyrą?",
+      body: `<p>Bus pašalinti vardas, el. paštas, gimimo data, prisijungimo būdai ir grojaraščiai. Prenumerata nutraukiama be grąžinimo. Mokėjimų įrašai lieka (apskaitos reikalavimas), bet nebesusieti su asmeniu.</p><p class="text-danger"><strong>Šio veiksmo atšaukti negalima.</strong></p>`,
+      reason: true, reasonLabel: "Prašymo pagrindas", reasonPlaceholder: "Pvz., naudotojo prašymas el. paštu 2026-12-08 (BDAR 17 str.)",
+      danger: true, confirmLabel: "Anonimizuoti", typeToConfirm: u.email,
+      onConfirm: reason => {
+        const old = u.email;
+        u.anonymized = TODAY; u.name = "Buvęs naudotojas"; u.email = `anonimizuota-${u.id}@pakartot.lt`;
+        u.methods = []; u.birth = "—"; u.playlists = 0; u.sub = { status: "nera" }; u.role = "registruotas";
+        addAudit("Anonimizavo paskyrą", old.replace(/^(.).*(@.*)$/, "$1***$2"), u.email, reason);
+        renderAll(); done("Paskyra anonimizuota");
+      },
+    }));
+  }
+
+  /* ---------------- this user's audit trail ---------------- */
+  function renderHistory() {
+    const list = userAudit().slice(0, 4);
+    document.getElementById("hist-panel").innerHTML = `
+      <div class="panel-head"><h2 id="hist-title">Paskutiniai administratorių veiksmai</h2></div>
+      ${list.length ? `<ul class="audit-mini">${list.map(a => `
+        <li><div class="when tabular">${a.time} · ${A.esc(a.admin)}</div>
+            <div>${A.esc(a.action)}${a.from || a.to ? `: <span class="muted">${A.esc(a.from || "—")}</span> → ${A.esc(a.to || "—")}` : ""}</div>
+            ${a.reason ? `<div class="why">„${A.esc(a.reason)}“</div>` : ""}</li>`).join("")}</ul>
+        <a class="link small" href="${auditHref()}" style="display:inline-block;margin-top:12px">Visi įrašai audito žurnale →</a>`
+      : `<p class="muted small">Su šiuo naudotoju administratoriai dar nieko nedarė.</p>`}`;
+  }
+
+  function renderAnon() {
+    document.getElementById("anon-callout").innerHTML = u.anonymized ? `
+      <div class="callout callout-warn">${A.icon("eyeOff")}<div><strong>Paskyra anonimizuota ${u.anonymized}.</strong> Asmens duomenys pašalinti, mokėjimų įrašai išlaikyti apskaitai. Redaguoti nebegalima.</div></div>` : "";
+  }
+
+  function renderAll() {
+    isAnon = !!u.anonymized; isAdmin = u.role === "admin";
+    renderHead(); renderAnon(); renderStatusLine();
+    renderLogin(); renderPayments(); renderListen();
+    renderAccount(); renderRoles(); renderPlaylists(); renderHistory(); renderDanger();
+    updateExtendPreview();
+  }
+  renderAll();
+</script>
+</body>
+</html>

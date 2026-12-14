@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prenumerata — Pakartot.lt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css?v=52">
+</head>
+<body data-page="subscription">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="app-shell">
+
+  <div data-shell="topbar"></div>
+
+  <main class="main" id="main" tabindex="-1">
+
+    <!-- PRO is granted by a separate contract with AGATA, never bought here -->
+    <section data-roles="pro" class="empty-state">
+      <h2>PRO prieiga suteikta pagal sutartį</h2>
+      <p>PRO prieiga suteikiama pagal atskirą sutartį su AGATA, todėl prenumeratos per Pakartot.lt įsigyti ar keisti nereikia. Būseną matysite profilyje.</p>
+      <div class="hero-actions"><a class="btn btn-white" href="profile.html">Į profilį</a></div>
+    </section>
+
+    <div data-roles-hide="pro">
+
+    <div class="page-head">
+      <div class="eyebrow">Prenumerata</div>
+      <h1 data-roles-hide="klausytojas pro">Tapkite Klausytoju</h1>
+      <h1 data-roles="klausytojas pro">Jūsų prenumerata</h1>
+      <p data-roles-hide="klausytojas pro">Metinė prenumerata su automatiniu pratęsimu, arba kuponas iš AGATA partnerio.</p>
+      <p data-roles="klausytojas pro">Prenumerata aktyvi. Kuponu galite ją pratęsti.</p>
+    </div>
+
+    <div class="success-banner" id="success-banner" role="status" aria-live="polite">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+      <div>
+        <div id="success-title">Prenumerata aktyvuota.</div>
+        <div class="success-detail" id="success-detail"></div>
+        <a href="home.html" class="btn btn-primary btn-sm" id="success-cta">Pradėti klausytis</a>
+      </div>
+    </div>
+
+    <div class="sub-grid">
+
+      <div class="price-card">
+        <div class="eyebrow">Klausytojo prenumerata</div>
+        <div class="price-big">4,99 € <span>/ metams</span></div>
+        <ul class="price-list">
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg> Klausymas be apribojimų, visas katalogas</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg> AGATA kuruoti ir asmeniniai grojaraščiai</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg> Veikia telefone ir kompiuteryje</li>
+        </ul>
+        <p class="price-note">Atsinaujina automatiškai kasmet, kol neatšaukiama paskyroje. Kainą galima keisti tik su išankstiniu pranešimu naudotojams.</p>
+      </div>
+
+      <!-- visitors: a subscription belongs to an account, so sign in first -->
+      <div class="form-card" data-roles="lankytojas">
+        <h2>Pirmiausia prisijunkite</h2>
+        <p class="coupon-intro">Prenumerata ir kuponai susiejami su jūsų Pakartot.lt paskyra.</p>
+        <div class="form-card-actions">
+          <a href="login.html" class="btn btn-primary btn-block" data-login-link>Prisijungti</a>
+          <a href="register.html" class="btn btn-secondary btn-block">Sukurti paskyrą</a>
+        </div>
+      </div>
+
+      <!-- subscribers: status instead of a second purchase -->
+      <div class="form-card" data-roles="klausytojas pro">
+        <h2>Prenumerata aktyvi</h2>
+        <div class="order-summary">
+          <div class="order-row"><span>Galioja iki</span><span class="js-sub-until">2027-03-14</span></div>
+          <div class="order-row"><span>Pratęsimas</span><span class="js-sub-renewal">Automatinis · 4,99 € / metams</span></div>
+        </div>
+        <a href="profile.html" class="btn btn-secondary btn-block">Valdyti prenumeratą</a>
+      </div>
+
+      <div class="form-card" data-roles="registruotas">
+        <h2>Užsakymo santrauka</h2>
+        <div class="order-summary">
+          <div class="order-row"><span>Klausytojo prenumerata</span><span>4,99 € / metams</span></div>
+          <div class="order-row"><span>Kitas nurašymas</span><span><span class="js-next-charge">2027-12-01</span> · 4,99 €</span></div>
+          <div class="order-row total"><span>Mokėti šiandien</span><span>4,99 €</span></div>
+        </div>
+        <div class="consent-row">
+          <input type="checkbox" id="auto-renew-consent">
+          <label for="auto-renew-consent">Sutinku, kad prenumerata kasmet automatiškai pratęsiama ir nurašoma iš mokėjimo būdo, pasirinkto Paysera puslapyje, kol ją atšauksiu paskyros nustatymuose.</label>
+        </div>
+        <p class="field-error" id="auto-renew-consent-error" hidden></p>
+        <button class="btn btn-primary btn-block" id="btn-pay">Apmokėti per Paysera — 4,99 €</button>
+        <div class="pay-pending" id="pay-pending" role="status" aria-live="polite" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          Laukiama patvirtinimo iš Paysera…
+        </div>
+        <p class="pay-note">Būsite nukreipti į saugų Paysera puslapį. Kortelės duomenų Pakartot.lt nesaugo.</p>
+      </div>
+
+    </div>
+
+    <div class="coupon-card" id="kuponas" data-roles-hide="lankytojas">
+      <h2>Turite kuponą?</h2>
+      <p class="coupon-intro">Įveskite kodą — prenumeratos trukmė priklauso nuo kupono (1, 6 arba 12 mėn.).</p>
+      <!-- a real <form>, so Enter submits the code like any other field -->
+      <form class="coupon-row" id="coupon-form" novalidate>
+        <label for="coupon-input" class="sr-only">Kupono kodas</label>
+        <input class="input" id="coupon-input" placeholder="PVZ-1234-LT" maxlength="12" autocomplete="off" spellcheck="false">
+        <button type="submit" class="btn btn-secondary" id="btn-coupon">Tikrinti</button>
+      </form>
+      <p id="coupon-feedback" role="status" aria-live="polite"></p>
+      <!-- step 2: the check above only previews the effect; this applies it -->
+      <div class="coupon-confirm" id="coupon-confirm" hidden>
+        <button type="button" class="btn btn-primary" id="btn-coupon-activate">Aktyvuoti kuponą</button>
+      </div>
+      <p class="coupon-demo">[Prototipo pagalba] Bandomieji kodai: <code>AGATA-12</code>, <code>AGATA-6</code>, <code>AGATA-1</code> galioja; <code>PANAUDOTAS</code> jau panaudotas; <code>PASIBAIGES</code> nebegalioja; bet koks kitas kodas neegzistuoja.</p>
+    </div>
+
+    </div>
+  </main>
+
+  <div data-shell="footer"></div>
+
+  <div data-shell="tabbar"></div>
+
+</div>
+<script src="assets/pakartot-data.js?v=52"></script>
+<script src="assets/shell.js?v=52"></script>
+<script src="assets/app.js?v=52"></script>
+<script>
+  /* ---------- dates: computed from today, so the prototype stays coherent on any workshop day ---------- */
+  function isoDate(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function addMonths(from, months) {
+    const d = new Date(from.getTime());
+    const day = d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + months);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); // 31 Jan + 1 → 28/29 Feb
+    return d;
+  }
+  function parseIso(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  /* a subscriber's paid-up date and how it was paid; defaults match the profile page's demo subscriber */
+  const subUntil = () => storeGet("pakartot_sub_until", "2027-03-14");
+  const subSource = () => storeGet("pakartot_sub_source", "paid");
+
+  function renderSubStatus() {
+    document.querySelectorAll(".js-sub-until").forEach((el) => { el.textContent = subUntil(); });
+    document.querySelectorAll(".js-sub-renewal").forEach((el) => {
+      el.textContent = subSource() === "coupon" ? "Nėra — kuponas" : "Automatinis · 4,99 € / metams";
+    });
+    document.querySelectorAll(".js-next-charge").forEach((el) => { el.textContent = isoDate(addMonths(new Date(), 12)); });
+  }
+  renderSubStatus();
+
+  /* ---------- success: shared by payment and coupon activation ---------- */
+  const returnUrl = safeReturnUrl();
+  const returnTrack = returnUrl ? new URLSearchParams(returnUrl.split("?")[1] || "").get("play") : null;
+
+  /* a visitor signs in first; afterwards they land on the track they wanted, or back here */
+  document.querySelectorAll("[data-login-link]").forEach((a) => {
+    a.href = `login.html?return=${encodeURIComponent(returnUrl || "subscription.html")}`;
+  });
+
+  function showSuccess(title, detail) {
+    const banner = document.getElementById("success-banner");
+    const cta = document.getElementById("success-cta");
+    document.getElementById("success-title").textContent = title;
+    document.getElementById("success-detail").textContent = detail;
+    /* back to the track that hit the paywall, or into the catalogue */
+    cta.href = returnUrl || "home.html";
+    cta.textContent = returnTrack ? `Klausytis „${returnTrack}“` : "Pradėti klausytis";
+    banner.classList.add("is-visible");
+    renderSubStatus();
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    cta.focus({ preventScroll: true }); // the control that was just used is gone or locked
+  }
+
+  /* ---------- payment ---------- */
+  const payBtn = document.getElementById("btn-pay");
+  const consent = document.getElementById("auto-renew-consent");
+
+  payBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    const pending = document.getElementById("pay-pending");
+
+    const ok = validateFields([
+      [consent, consent.checked ? null : "Norint tęsti, reikia sutikti su automatiniu pratęsimu."],
+    ]);
+    if (!ok) return;
+
+    /* simulates the real redirect-and-wait flow (SV-25: "grįžimo puslapis,
+       laukiama patvirtinimo") instead of flipping straight to success */
+    payBtn.disabled = true;
+    consent.disabled = true;
+    pending.hidden = false;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => {
+      pending.hidden = true;
+      /* paid = done: the button stays locked, and the role switch below swaps
+         the order form for the subscriber's status card, so nobody pays twice */
+      payBtn.textContent = "Apmokėta — prenumerata aktyvi";
+      const until = isoDate(addMonths(new Date(), 12));
+      storeSet("pakartot_sub_until", until);
+      storeSet("pakartot_sub_source", "paid");
+      setRole("klausytojas");
+      showSuccess("Prenumerata aktyvuota.", `Klausytojas iki ${until}, vėliau pratęsiama automatiškai.`);
+    }, reduceMotion ? 0 : 900);
+  });
+
+  /* ---------- coupons: step 1 checks and previews, step 2 activates ---------- */
+  /* prototype stand-in for the server-side coupon check (PA-4). Codes are
+     upper-cased and stripped of spaces before lookup, matching what the
+     field shows (it renders uppercase). */
+  const DEMO_COUPONS = {
+    "AGATA-12": { status: "valid", months: 12 },
+    "AGATA-6": { status: "valid", months: 6 },
+    "AGATA-1": { status: "valid", months: 1 },
+    "PANAUDOTAS": { status: "used" },
+    "PASIBAIGES": { status: "expired", endedOn: "2026-06-30" },
+  };
+  const usedCoupons = () => JSON.parse(storeGet("pakartot_used_coupons", "[]"));
+
+  const couponForm = document.getElementById("coupon-form");
+  const couponInput = document.getElementById("coupon-input");
+  const couponBtn = document.getElementById("btn-coupon");
+  const feedback = document.getElementById("coupon-feedback");
+  const confirmBox = document.getElementById("coupon-confirm");
+  const activateBtn = document.getElementById("btn-coupon-activate");
+  let checkedCoupon = null; // { code, months, until } once a code has passed the check
+
+  /* a subscriber's coupon extends what they already have (PA-5); anyone else starts today */
+  function couponUntil(months) {
+    const base = canPlay() ? parseIso(subUntil()) : new Date();
+    return isoDate(addMonths(base, months));
+  }
+
+  function couponMessage(code) {
+    if (!code) return { error: true, html: "Įveskite kupono kodą." };
+    const found = DEMO_COUPONS[code];
+    if (!found) {
+      return { error: true, html: "Tokio kupono kodo neradome. Patikrinkite, ar jis įvestas be klaidų: brūkšneliai taip pat skaičiuojami." };
+    }
+    if (found.status === "used" || usedCoupons().includes(code)) {
+      return { error: true, html: 'Šis kuponas jau panaudotas. Kiekvieną kodą galima panaudoti tik kartą. Jei jo nenaudojote, parašykite <a href="mailto:pagalba@pakartot.lt">pagalba@pakartot.lt</a>.' };
+    }
+    if (found.status === "expired") {
+      return { error: true, html: `Šio kupono galiojimas baigėsi ${found.endedOn}. Prenumeratą galite įsigyti aukščiau.` };
+    }
+    const until = couponUntil(found.months);
+    checkedCoupon = { code, months: found.months, until };
+    return {
+      error: false,
+      html: canPlay()
+        ? `Kuponas galioja: prenumerata bus pratęsta iki ${until} (+${found.months} mėn.).`
+        : `Kuponas galioja: Klausytojas iki ${until} (${found.months} mėn.).`,
+    };
+  }
+
+  function clearCouponResult() {
+    checkedCoupon = null;
+    confirmBox.hidden = true;
+    feedback.classList.remove("is-visible", "is-error", "is-success");
+    couponInput.removeAttribute("aria-invalid");
+    couponInput.removeAttribute("aria-describedby");
+  }
+
+  function showCouponResult(result) {
+    feedback.innerHTML = result.html;
+    feedback.classList.toggle("is-error", result.error);
+    feedback.classList.toggle("is-success", !result.error);
+    feedback.classList.add("is-visible");
+    confirmBox.hidden = result.error;
+    if (result.error) {
+      couponInput.setAttribute("aria-invalid", "true");
+      couponInput.setAttribute("aria-describedby", "coupon-feedback");
+      couponInput.focus();
+    } else {
+      couponInput.removeAttribute("aria-invalid");
+      couponInput.removeAttribute("aria-describedby");
+      activateBtn.focus();
+    }
+  }
+
+  couponForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const code = couponInput.value.replace(/\s+/g, "").toUpperCase();
+    clearCouponResult();
+    const result = couponMessage(code);
+    if (!code) { showCouponResult(result); return; }
+
+    /* the real check is a server round-trip: lock the button and say so */
+    couponBtn.disabled = true;
+    couponBtn.textContent = "Tikrinama…";
+    window.setTimeout(() => {
+      couponBtn.disabled = false;
+      couponBtn.textContent = "Tikrinti";
+      showCouponResult(result);
+    }, 500);
+  });
+
+  activateBtn.addEventListener("click", () => {
+    if (!checkedCoupon) return;
+    const { code, until } = checkedCoupon;
+    activateBtn.disabled = true;
+    activateBtn.textContent = "Aktyvuojama…";
+    window.setTimeout(() => {
+      storeSet("pakartot_used_coupons", JSON.stringify([...usedCoupons(), code]));
+      const extending = canPlay();
+      storeSet("pakartot_sub_until", until);
+      if (!extending) storeSet("pakartot_sub_source", "coupon");
+      if (!extending) setRole("klausytojas"); // PRO keeps its role; a coupon only extends it
+      activateBtn.disabled = false;
+      activateBtn.textContent = "Aktyvuoti kuponą";
+      couponInput.value = "";
+      clearCouponResult();
+      showSuccess(
+        extending ? "Kuponas aktyvuotas, prenumerata pratęsta." : "Kuponas aktyvuotas.",
+        extending ? `Prenumerata galioja iki ${until}.` : `Klausytojas iki ${until}.`
+      );
+    }, 600);
+  });
+
+  /* editing the code clears the old verdict and the activate step */
+  couponInput.addEventListener("input", () => {
+    if (feedback.classList.contains("is-visible") || !confirmBox.hidden) clearCouponResult();
+  });
+</script>
+</body>
+</html>

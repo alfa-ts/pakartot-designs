@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kuponai — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .code-cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .code-cell .mono { font-weight: 700; color: var(--fg); font-size: var(--text-ui); }
+  .note-cell { max-width: 320px; }
+  tr.is-new { background: var(--accent-tint); }
+  .bulk-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    margin: 0 22px 14px; padding: 10px 14px; border-radius: var(--radius-md);
+    background: var(--surface-2); border: 1px solid var(--border-strong);
+    font-size: var(--text-sm);
+  }
+  .bulk-bar strong { font-family: var(--font-head); }
+  .data-table .col-check input { width: 17px; height: 17px; margin: 0; vertical-align: middle; }
+
+  /* the created code: the one thing the admin came for */
+  .code-result { text-align: center; padding: 8px 0 4px; }
+  .code-result .eyebrow { margin-bottom: 10px; }
+  .code-big {
+    display: block; width: 100%;
+    padding: 18px 12px; border-radius: var(--radius-md);
+    background: var(--bg); border: 1px solid var(--border-contrast);
+    font-family: var(--font-mono); font-size: 1.75rem; font-weight: 700; letter-spacing: 0.08em; color: var(--fg);
+    user-select: all;
+  }
+  .code-result .kv { text-align: left; margin-top: 18px; }
+  .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+</style>
+</head>
+<body data-page="coupons">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Aptarnavimas</div>
+        <h1>Kuponai</h1>
+        <p class="lede">Kuponas suteikia Klausytojo prenumeratą 1, 6 arba 12 mėn. Sukurkite kodą ir perduokite jį žmogui – jis įves kodą savo paskyroje.</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-primary" type="button" id="new-btn">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Naujas kuponas
+        </button>
+      </div>
+    </header>
+
+    <section class="panel flush" aria-labelledby="list-title">
+      <div class="panel-head">
+        <div><h2 id="list-title">Visi kuponai</h2></div>
+      </div>
+      <div style="padding: 0 22px">
+        <div class="toolbar">
+          <div class="input-group">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" id="q" type="search" placeholder="Kodas, paskirtis arba naudotojo el. paštas" aria-label="Ieškoti kupono" autocomplete="off" data-search-shortcut>
+          </div>
+          <span class="toolbar-spacer"></span>
+          <button class="btn btn-ghost btn-sm" type="button" id="export">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg>
+            Eksportuoti CSV
+          </button>
+        </div>
+        <div class="chips" role="group" aria-label="Filtruoti pagal būseną" id="chips" style="margin-bottom:14px"></div>
+      </div>
+
+      <!-- several leaked codes are revoked in one go, with one reason -->
+      <div class="bulk-bar" id="bulk-bar" role="region" aria-label="Pažymėti kuponai" hidden>
+        <strong id="bulk-count" aria-live="polite"></strong>
+        <button class="btn btn-danger-ghost btn-sm" type="button" id="bulk-revoke">Panaikinti</button>
+        <button class="btn btn-quiet btn-sm" type="button" id="bulk-clear">Atžymėti visus</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" aria-describedby="result-count">
+          <thead>
+            <tr>
+              <th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Pažymėti visus nepanaudotus kuponus sąraše"></th>
+              <th scope="col">Kodas</th>
+              <th scope="col">Trukmė</th>
+              <th scope="col">Panaudoti iki</th>
+              <th scope="col">Būsena</th>
+              <th scope="col">Paskirtis</th>
+              <th scope="col">Sukūrė</th>
+              <th scope="col" class="col-actions"><span class="sr-only">Veiksmai</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>
+          <strong>Kuponų nerasta</strong>
+          <span>Pakeiskite paiešką arba būsenos filtrą.</span>
+        </div>
+      </div>
+      <div class="table-foot"><span id="result-count" aria-live="polite"></span></div>
+    </section>
+
+    <div class="cols cols-2">
+      <section class="panel" aria-labelledby="rules-title">
+        <div class="panel-head"><h2 id="rules-title">Kaip veikia kuponas</h2></div>
+        <div class="kv">
+          <div class="kv-row"><span class="kv-label">Naudotojas be prenumeratos</span><span class="kv-value">Tampa Klausytoju kupono trukmei</span></div>
+          <div class="kv-row"><span class="kv-label">Aktyvi prenumerata</span><span class="kv-value">Pabaigos ir kito nurašymo data nukeliamos kupono trukme</span></div>
+          <div class="kv-row"><span class="kv-label">Panaudojimas</span><span class="kv-value">Vienas kodas – vienas naudotojas, vieną kartą</span></div>
+          <div class="kv-row"><span class="kv-label">Seni Pakartot.lt kuponai</span><span class="kv-value">Naujoje sistemoje negalioja</span></div>
+        </div>
+      </section>
+      <div class="proto-note" style="align-self:start">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+        <div><b>Prototipas.</b> Kuponai kuriami po vieną (2026-12-08 sprendimas) – partijos ir masinis CSV generavimas atidėti. Kelis nepanaudotus kodus galima panaikinti iš karto: pažymėkite juos sąraše. Kodai be painių simbolių (0/O, 1/I). <span class="req-tag">AD-09</span> <span class="req-tag">PA-4</span> <span class="req-tag">PA-5</span></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- create one coupon -->
+<div class="modal-overlay" id="modal-new" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="new-title">
+    <div class="modal-head">
+      <p class="modal-title" id="new-title">Naujas kuponas</p>
+      <button class="btn-icon btn-sm" type="button" data-close-modal aria-label="Uždaryti"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+
+    <form class="modal-body" id="new-form" novalidate>
+      <div class="field">
+        <span class="field-label" id="len-label">Prenumeratos trukmė</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="len-label">
+          <label><input type="radio" name="len" value="1"><span>1 mėn.</span></label>
+          <label><input type="radio" name="len" value="6"><span>6 mėn.</span></label>
+          <label><input type="radio" name="len" value="12" checked><span>12 mėn.</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="valid">Panaudoti iki</label>
+        <input class="input" type="date" id="valid" aria-describedby="valid-hint" style="max-width:220px">
+        <span class="field-hint" id="valid-hint">Po šios datos kodas nebegalioja, net jei nepanaudotas.</span>
+        <span class="field-error" id="valid-err" hidden>Data turi būti ateityje.</span>
+      </div>
+      <div class="field">
+        <label for="note">Kam ir kodėl<span class="req" aria-hidden="true">*</span></label>
+        <input class="input" id="note" maxlength="120" placeholder="Pvz., konkurso laimėtojui, kompensacija naudotojui" aria-describedby="note-hint">
+        <span class="field-hint" id="note-hint">Matysite sąraše ir audito žurnale.</span>
+        <span class="field-error" id="note-err" hidden>Nurodykite, kam skirtas kuponas.</span>
+      </div>
+      <div class="callout" id="preview"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close-modal>Grįžti</button>
+        <button class="btn btn-primary" type="submit">Sukurti kuponą</button>
+      </div>
+    </form>
+
+    <div class="modal-body" id="new-result" hidden>
+      <div class="code-result">
+        <div class="eyebrow">Kuponas sukurtas</div>
+        <output class="code-big" id="code-out" aria-live="polite"></output>
+        <div class="kv" id="code-kv"></div>
+        <div class="result-actions">
+          <button class="btn btn-primary" type="button" id="copy-new">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>
+            Kopijuoti kodą
+          </button>
+          <button class="btn btn-ghost" type="button" id="another">Sukurti dar vieną</button>
+          <button class="btn btn-quiet" type="button" data-close-modal>Uždaryti</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+  const A = Admin;
+  const $ = id => document.getElementById(id);
+  const STATUSES = ["", "nepanaudotas", "panaudotas", "pasibaiges", "atsauktas"];
+  const CHIP_LABELS = { "": "Visi", nepanaudotas: "Nepanaudoti", panaudotas: "Panaudoti", pasibaiges: "Pasibaigę", atsauktas: "Panaikinti" };
+  let status = A.param("status") || "";
+  let newCode = null;
+  const selected = new Set();
+  $("q").value = A.param("q") || "";
+
+  const fold = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const months = m => A.plural(m, ["mėn.", "mėn.", "mėn."]);
+
+  function addMonths(iso, m) {
+    const d = new Date(iso + "T12:00:00"); d.setMonth(d.getMonth() + m);
+    return d.toISOString().slice(0, 10);
+  }
+
+  /* no 0/O, 1/I/L: a code read out over the phone must survive */
+  function generateCode() {
+    const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    const part = () => Array.from({ length: 4 }, () => abc[Math.floor(Math.random() * abc.length)]).join("");
+    let c;
+    do { c = `PKT-${part()}-${part()}`; } while (COUPONS.some(x => x.code === c));
+    return c;
+  }
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); } catch (e) { /* file:// may block the clipboard; the toast still confirms the intent */ }
+    A.toast(`Nukopijuota: ${text}`);
+  }
+
+  function renderChips() {
+    $("chips").innerHTML = STATUSES.map(s => {
+      const n = s ? COUPONS.filter(c => c.status === s).length : COUPONS.length;
+      return `<button type="button" class="chip" data-s="${s}" aria-pressed="${status === s}">${CHIP_LABELS[s]} <span class="chip-count">${n}</span></button>`;
+    }).join("");
+  }
+
+  function statusCell(c) {
+    let sub = "";
+    if (c.status === "panaudotas") {
+      const u = userById(c.user);
+      sub = `<span class="cell-sub">${u ? `<a class="link" href="user.html?id=${u.id}">${A.esc(u.email)}</a>` : "—"} · ${A.dateTime(c.usedAt)}</span>`;
+    } else if (c.status === "atsauktas") {
+      sub = `<span class="cell-sub">${A.esc(c.cancelledBy)}: „${A.esc(c.cancelReason)}“</span>`;
+    } else if (c.status === "nepanaudotas") {
+      const days = Math.round((new Date(c.validUntil) - new Date(TODAY)) / 864e5);
+      if (days <= 31) sub = `<span class="cell-sub">Liko ${A.plural(days, ["diena", "dienos", "dienų"])}</span>`;
+    }
+    return A.couponBadge(c.status) + sub;
+  }
+
+  let visibleList = [];
+  function render() {
+    const term = fold($("q").value.trim());
+    const list = visibleList = COUPONS.filter(c => {
+      if (status && c.status !== status) return false;
+      if (!term) return true;
+      const u = c.user ? userById(c.user) : null;
+      return fold(c.code).includes(term) || fold(c.note).includes(term) || (u && fold(u.email).includes(term));
+    });
+    $("rows").innerHTML = list.map(c => `
+      <tr class="${c.code === newCode ? "is-new" : selected.has(c.code) ? "is-selected" : ""}">
+        <td class="col-check">${c.status === "nepanaudotas" ? `<input type="checkbox" data-select="${c.code}" ${selected.has(c.code) ? "checked" : ""} aria-label="Pažymėti ${c.code}">` : ""}</td>
+        <td><span class="code-cell"><span class="mono">${c.code}</span>
+          <button class="btn-icon btn-sm" type="button" data-copy="${c.code}" aria-label="Kopijuoti ${c.code}">${A.icon("copy")}</button></span></td>
+        <td class="nowrap">${months(c.months)}</td>
+        <td class="tabular nowrap">${A.date(c.validUntil)}</td>
+        <td>${statusCell(c)}</td>
+        <td class="note-cell">${A.esc(c.note)}</td>
+        <td class="nowrap">${A.esc(c.by)}<span class="cell-sub tabular">${A.dateTime(c.created)}</span></td>
+        <td class="col-actions">${c.status === "nepanaudotas" ? `<button class="btn btn-quiet btn-sm" type="button" data-cancel="${c.code}" id="revoke-${c.code}" aria-label="Panaikinti kuponą ${c.code}">Panaikinti</button>` : ""}</td>
+      </tr>`).join("");
+    $("empty").hidden = list.length > 0;
+    $("result-count").textContent = `Rodoma ${list.length} iš ${COUPONS.length}`;
+    renderChips();
+    renderBulk();
+    A.setParams({ q: $("q").value.trim(), status });
+  }
+
+  /* ---------- bulk revoke ---------- */
+  function renderBulk() {
+    [...selected].forEach(code => { const c = COUPONS.find(x => x.code === code); if (!c || c.status !== "nepanaudotas") selected.delete(code); });
+    const selectable = visibleList.filter(c => c.status === "nepanaudotas");
+    const onPage = selectable.filter(c => selected.has(c.code)).length;
+    const all = $("check-all");
+    all.disabled = !selectable.length;
+    all.checked = selectable.length > 0 && onPage === selectable.length;
+    all.indeterminate = onPage > 0 && onPage < selectable.length;
+    $("bulk-bar").hidden = selected.size === 0;
+    $("bulk-count").textContent = `Pažymėta ${A.plural(selected.size, ["kuponas", "kuponai", "kuponų"])}`;
+  }
+  $("rows").addEventListener("change", e => {
+    const box = e.target.closest("[data-select]"); if (!box) return;
+    if (box.checked) selected.add(box.dataset.select); else selected.delete(box.dataset.select);
+    box.closest("tr").classList.toggle("is-selected", box.checked);
+    renderBulk();
+  });
+  $("check-all").addEventListener("change", e => {
+    visibleList.filter(c => c.status === "nepanaudotas").forEach(c => { if (e.target.checked) selected.add(c.code); else selected.delete(c.code); });
+    render();
+    $("check-all").focus();
+  });
+  $("bulk-clear").addEventListener("click", () => { selected.clear(); render(); $("check-all").focus(); });
+  $("bulk-revoke").addEventListener("click", () => {
+    const codes = [...selected];
+    const n = codes.length;
+    A.confirmAction({
+      title: n === 1 ? "Panaikinti kuponą?" : `Panaikinti ${A.plural(n, ["kuponą", "kuponus", "kuponų"])}?`,
+      body: `<p>Šie kodai nebegalios. Jei juos jau kam nors perdavėte, tie žmonės jų nebepanaudos.</p>
+        <p class="mono" style="color:var(--fg);line-height:1.8">${codes.join("<br>")}</p>`,
+      reason: true, reasonPlaceholder: "Pvz., kodai paskelbti viešai socialiniame tinkle", danger: true,
+      confirmLabel: n === 1 ? "Panaikinti kuponą" : `Panaikinti ${n}`,
+      onConfirm: reason => {
+        codes.forEach(code => revoke(COUPONS.find(x => x.code === code), reason));
+        selected.clear();
+        render();
+        A.toast(`Panaikinta: ${A.plural(n, ["kuponas", "kuponai", "kuponų"])}`, { audit: true, href: "audit.html?object=kuponas" });
+      },
+    });
+  });
+
+  function revoke(c, reason) {
+    c.status = "atsauktas"; c.cancelledBy = ADMIN.name; c.cancelledAt = TODAY; c.cancelReason = reason;
+    AUDIT.unshift({ time: A.nowStamp(), admin: ADMIN.name, action: "Panaikino kuponą", object: "kuponas", target: c.code, targetHref: "coupons.html", from: "Nepanaudotas", to: "Panaikintas", reason });
+  }
+
+  /* ---------- list interactions ---------- */
+  $("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { status = b.dataset.s; render(); } });
+  $("q").addEventListener("input", render);
+  $("rows").addEventListener("click", e => {
+    const cp = e.target.closest("[data-copy]"); if (cp) { copy(cp.dataset.copy); return; }
+    const cn = e.target.closest("[data-cancel]"); if (!cn) return;
+    const c = COUPONS.find(x => x.code === cn.dataset.cancel);
+    A.confirmAction({
+      title: "Panaikinti kuponą?",
+      body: `<p>Kodas <strong class="mono">${c.code}</strong> nebegalios. Jei jį jau kam nors perdavėte, tas žmogus jo nebepanaudos.</p>`,
+      reason: true, reasonPlaceholder: "Pvz., kodas paskelbtas viešai", danger: true, confirmLabel: "Panaikinti kuponą",
+      onConfirm: reason => {
+        revoke(c, reason);
+        render(); A.toast(`Kuponas ${c.code} panaikintas`, { audit: true, href: `audit.html?q=${c.code}` });
+      },
+    });
+  });
+  $("export").addEventListener("click", () => A.toast(`CSV paruoštas: ${$("rows").children.length} kuponai pagal filtrus`));
+
+  /* ---------- create ---------- */
+  function resetForm() {
+    $("new-form").hidden = false; $("new-result").hidden = true;
+    $("valid").value = addMonths(TODAY, 3);
+    $("valid").min = addMonths(TODAY, 0);
+    $("note").value = "";
+    ["valid", "note"].forEach(id => { $(id).removeAttribute("aria-invalid"); $(id + "-err").hidden = true; });
+    document.querySelector('input[name="len"][value="12"]').checked = true;
+    preview();
+  }
+  function preview() {
+    const m = +document.querySelector('input[name="len"]:checked').value;
+    $("preview").innerHTML = `${A.icon("ticket")}<div>Vienas kodas: <strong>${months(m)}</strong> Klausytojo prenumeratos, panaudoti iki <strong>${$("valid").value || "—"}</strong>.</div>`;
+  }
+  function openNew() { resetForm(); A.openModal("modal-new"); }
+
+  $("new-btn").addEventListener("click", openNew);
+  document.querySelectorAll('input[name="len"]').forEach(r => r.addEventListener("change", preview));
+  $("valid").addEventListener("input", preview);
+
+  $("new-form").addEventListener("submit", e => {
+    e.preventDefault();
+    let bad = null;
+    const v = $("valid"), n = $("note");
+    const vOk = v.value && v.value > TODAY;
+    v.setAttribute("aria-invalid", String(!vOk)); $("valid-err").hidden = vOk; if (!vOk) bad = bad || v;
+    const nOk = n.value.trim().length > 0;
+    n.setAttribute("aria-invalid", String(!nOk)); $("note-err").hidden = nOk; if (!nOk) bad = bad || n;
+    if (bad) { bad.focus(); return; }
+
+    const m = +document.querySelector('input[name="len"]:checked').value;
+    const c = { code: generateCode(), months: m, validUntil: v.value, note: n.value.trim(), created: TODAY + " " + new Date().toTimeString().slice(0, 5), by: ADMIN.name, status: "nepanaudotas" };
+    COUPONS.unshift(c);
+    newCode = c.code;
+    AUDIT.unshift({ time: c.created, admin: ADMIN.name, action: "Sukūrė kuponą", object: "kuponas", target: c.code, targetHref: "coupons.html", from: null, to: `${months(m)}, galioja iki ${c.validUntil}`, reason: c.note });
+
+    $("code-out").textContent = c.code;
+    $("code-kv").innerHTML = `
+      <div class="kv-row"><span class="kv-label">Suteikia</span><span class="kv-value">${months(m)} Klausytojo prenumeratos</span></div>
+      <div class="kv-row"><span class="kv-label">Panaudoti iki</span><span class="kv-value tabular">${c.validUntil}</span></div>
+      <div class="kv-row"><span class="kv-label">Paskirtis</span><span class="kv-value">${A.esc(c.note)}</span></div>`;
+    $("new-form").hidden = true; $("new-result").hidden = false;
+    $("copy-new").focus();
+    status = ""; render();
+  });
+  $("copy-new").addEventListener("click", () => copy($("code-out").textContent));
+  $("another").addEventListener("click", () => { resetForm(); $("note").focus(); });
+
+  render();
+  if (A.param("new") === "1") openNew();
+</script>
+</body>
+</html>

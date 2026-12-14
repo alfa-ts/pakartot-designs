@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GJan — Pakartot.lt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css?v=52">
+</head>
+<body data-page="artist">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="app-shell">
+
+  <div data-shell="topbar"></div>
+
+  <main class="main" id="main" tabindex="-1">
+
+    <div data-shell="role-switch"></div>
+
+
+    <!-- Apple Music-style artist page, filled from CATALOG (artist.html?id=…).
+         Order: hero → newest release + popular songs → albums → singles → about. -->
+    <header class="am-hero" id="artist-hero"></header>
+
+    <div class="am-top">
+      <section class="am-latest" id="artist-latest"></section>
+      <section class="am-songs-wrap">
+        <h2 class="am-h2">Populiarios dainos <span aria-hidden="true">›</span></h2>
+        <div class="am-songs track-list" id="artist-songs"></div>
+      </section>
+    </div>
+
+    <section class="section" id="artist-albums-wrap">
+      <h2 class="am-h2">Albumai</h2>
+      <div class="rail" id="artist-albums"></div>
+    </section>
+
+    <section class="section" id="artist-singles-wrap">
+      <h2 class="am-h2">Singlai ir EP</h2>
+      <div class="rail" id="artist-singles"></div>
+    </section>
+
+    <!-- people behind the name stay on the page too (Apple: "Similar Artists" row),
+         so the album → artist → member → … path never hides in the dialog only -->
+    <section class="section" id="artist-people"></section>
+
+  </main>
+
+  <div data-shell="footer"></div>
+
+  <div data-shell="player"></div>
+
+  <div data-shell="tabbar"></div>
+
+  <div data-shell="paywall"></div>
+
+  <!-- (i) artist info card, Apple Music style -->
+  <div class="modal-overlay" id="modal-artist-info" inert aria-hidden="true">
+    <div class="modal am-info" role="dialog" aria-modal="true" aria-labelledby="info-name">
+      <button class="btn-icon btn-sm am-info-close" data-close-modal aria-label="Uždaryti">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="am-info-art" id="info-art"></div>
+      <div class="am-info-body">
+        <h2 class="am-info-name" id="info-name"></h2>
+        <dl class="am-info-facts" id="info-facts"></dl>
+        <h3 class="am-h3">Žanrai</h3>
+        <p class="artist-bio" id="info-bio"></p>
+        <div id="info-people"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="assets/pakartot-data.js?v=52"></script>
+<script src="assets/shell.js?v=52"></script>
+<script src="assets/app.js?v=52"></script>
+<script>
+  const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13a1 1 0 0 0 1.52.85l10.5-6.5a1 1 0 0 0 0-1.7l-10.5-6.5A1 1 0 0 0 7 5.5Z"/></svg>';
+  const AR = findArtist(new URLSearchParams(location.search).get("id")) || findArtist("gjan");
+  const releases = discographyOf(AR);
+  const newest = releases[0];
+  const songs = releases.flatMap((r) => (r.tracks || []).map((t) => ({ ...t, release: r }))).slice(0, 9);
+  document.title = `${AR.name} — Pakartot.lt`;
+  const $ = (id) => document.getElementById(id);
+
+  /* hero: the artist's photo if there is one, else the newest cover blurred
+     into the AGATA spotlight gradient, else the gradient alone */
+  const art = AR.cover || (newest && newest.cover);
+  $("artist-hero").innerHTML = `
+    <div class="am-hero-bg${AR.cover ? " is-photo" : ""}">${art ? `<img src="${art}" alt="">` : ""}</div>
+    <div class="am-hero-content">
+      <div class="eyebrow">${AR.meta}</div>
+      <h1 class="am-hero-name">${AR.name}</h1>
+      <div class="am-hero-actions">
+        <button class="am-round" data-open-modal="modal-artist-info" aria-label="Apie ${AR.name}" title="Apie"><span aria-hidden="true">i</span></button>
+        ${songs[0] ? `<button class="am-play js-play-context" data-track="${songs[0].title}" data-artist="${songs[0].release.artist}" data-cover="${songs[0].release.cover || ""}" aria-label="Groti ${AR.name}">${PLAY}</button>` : ""}
+        <button class="am-round" aria-label="Dalintis" title="Dalintis" data-share="artist" data-id="${AR.id}" data-title="${AR.name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg></button>
+      </div>
+    </div>`;
+
+  const count = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "kūrinys" : (n % 10 >= 2 && n % 10 <= 9 && (n % 100 < 10 || n % 100 >= 20)) ? "kūriniai" : "kūrinių"}`;
+  $("artist-latest").innerHTML = newest ? `
+    <h2 class="am-h2">Naujausias leidinys</h2>
+    <a class="am-latest-card" href="album.html?id=${newest.id}">
+      <span class="cover">${coverHtml(newest)}</span>
+      <span class="am-latest-text">
+        <span class="am-latest-date">${[newest.year, newest.type].filter(Boolean).join(" · ")}</span>
+        <span class="am-latest-title">${newest.title}</span>
+        ${newest.tracks ? `<span class="am-latest-count">${count(newest.tracks.length)}</span>` : ""}
+      </span>
+    </a>` : "";
+
+  $("artist-songs").innerHTML = songs.map((t) => `
+    <div class="am-song" data-track="${t.title}" data-artist="${t.release.artist}">
+      <button class="cover am-song-play js-play-context" data-track="${t.title}" data-artist="${t.release.artist}" data-cover="${t.release.cover || ""}" aria-label="Groti: ${t.title}">${coverHtml(t.release)}<span class="am-song-play-icon" aria-hidden="true">${PLAY}</span></button>
+      <a class="am-song-main" href="${songUrl(t.release.id, t.title)}">
+        <span class="am-song-title">${t.title}</span>
+        <span class="am-song-sub">${[t.release.title, t.release.year].filter(Boolean).join(" · ")}</span>
+      </a>
+      <a class="am-song-more" href="album.html?id=${t.release.id}" aria-label="Atidaryti „${t.release.title}“" title="Atidaryti leidinį">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      </a>
+    </div>`).join("") || `<p class="section-note">Dainų kataloge kol kas nėra.</p>`;
+
+  const card = (r) => `
+    <a class="card am-card" href="album.html?id=${r.id}">
+      <div class="cover">${coverHtml(r)}<span class="cover-play">${PLAY}</span></div>
+      <div class="card-title">${r.title}</div>
+      <div class="card-sub">${r.year || r.type}</div>
+    </a>`;
+  const fill = (type, id) => {
+    const list = releases.filter((r) => r.type === type);
+    if (list.length) $(id).innerHTML = list.map(card).join("");
+    else $(id + "-wrap").remove();
+  };
+  fill("Albumas", "artist-albums");
+  fill("Singlas", "artist-singles");
+
+  /* info card: facts we actually have, bio, members / groups (each links on) */
+  $("info-name").textContent = AR.name;
+  $("info-art").innerHTML = art ? `<img src="${art}" alt="">` : `<span class="spotlight-cover"><span class="spotlight-initial">${AR.name.slice(0, 1)}</span></span>`;
+  const facts = [["Tipas", AR.meta], ["Leidiniai", String(releases.length)], ["Pirmasis leidinys", (releases.filter((r) => r.year).pop() || {}).year]]
+    .filter(([, v]) => v);
+  $("info-facts").innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  /* pakartot.lt keeps genres, not biographies: show what it has */
+  $("info-bio").outerHTML = (AR.genres || []).length
+    ? `<div class="am-info-people">${AR.genres.map((g) => `<span class="am-person am-genre">${g}</span>`).join("")}</div>`
+    : `<p class="artist-bio">Žanrai nenurodyti.</p>`;
+  const members = (AR.members || []).map(findArtist).filter(Boolean);
+  const groups = (AR.memberOf || []).map(findArtist).filter(Boolean);
+  const chips = (title, list) => list.length ? `<h3 class="am-h3">${title}</h3><div class="am-info-people">${list.map((p) => `<a class="am-person" href="artist.html?id=${p.id}"><span class="am-person-ava">${p.name.slice(0, 1)}</span>${p.name}</a>`).join("")}</div>` : "";
+  $("info-people").innerHTML = chips("Atlikėjai", members) + chips("Grupės", groups);
+
+  const rail = (title, list, sub) => `
+    <h2 class="am-h2">${title}</h2>
+    <div class="rail">${list.map((p) => `
+      <a class="card artist-card" href="artist.html?id=${p.id}">
+        <div class="cover">${coverHtml(p)}</div>
+        <div class="card-title">${p.name}</div>
+        <div class="card-sub">${sub}</div>
+      </a>`).join("")}</div>`;
+  if (members.length) $("artist-people").innerHTML = rail("Grupės nariai", members, "Atlikėjas ir autorius");
+  else if (groups.length) $("artist-people").innerHTML = rail("Groja grupėje", groups, "Grupė");
+  else $("artist-people").remove();
+
+  applyTint(art);
+
+  /* hero picture softens into a blur as the page scrolls past it */
+  const heroBg = document.querySelector(".am-hero-bg");
+  const onScroll = () => heroBg.style.setProperty("--scroll-blur", `${Math.min(window.scrollY / 25, 16)}px`);
+  window.addEventListener("scroll", onScroll, { passive: true });
+</script>
+</body>
+</html>

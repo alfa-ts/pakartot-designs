@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kūrinio statistika — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .dl-log li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: var(--text-small); }
+  .dl-log li:first-child { padding-top: 0; }
+  .dl-log li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .dl-log .tabular { color: var(--muted); white-space: nowrap; }
+</style>
+</head>
+<body data-page="stats">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head" id="head"></header>
+
+    <div id="body">
+      <div class="stack">
+        <div id="removed"></div>
+
+        <section class="panel period-panel" aria-label="Laikotarpis" id="period"></section>
+
+        <section aria-labelledby="tiles-title">
+          <h2 class="sr-only" id="tiles-title">Pagrindiniai skaičiai</h2>
+          <div class="tiles" id="tiles"></div>
+        </section>
+
+        <div class="cols cols-main-side">
+          <div class="stack">
+            <section class="panel" id="chart"></section>
+
+            <section class="panel" aria-labelledby="reach-title">
+              <div class="panel-head"><div><h2 id="reach-title">Kiek kūrinio išklausoma</h2><p class="panel-sub" id="reach-sub"></p></div></div>
+              <ul class="reach-list" id="reach"></ul>
+            </section>
+          </div>
+
+          <div class="stack">
+            <aside class="panel" aria-labelledby="about-title">
+              <div class="panel-head"><h2 id="about-title">Apie kūrinį</h2></div>
+              <div class="kv" id="about"></div>
+            </aside>
+            <aside class="panel" id="counted" aria-labelledby="cnt-title"></aside>
+            <aside class="panel" aria-labelledby="dl-title">
+              <div class="panel-head"><div><h2 id="dl-title">PRO parsisiuntimai</h2><p class="panel-sub" id="dl-sub"></p></div></div>
+              <ul class="dl-log" id="dl"></ul>
+            </aside>
+            <aside class="panel" id="playlists" aria-label="AGATA grojaraščiuose"></aside>
+          </div>
+        </div>
+
+        <div class="proto-note">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+          <div><b>2 etapas, prototipas.</b> Kūrinio statistika – ta pati eilutė, kuri patenka į mėnesio ataskaitą, tik su dienomis. Rodomi tik agreguoti skaičiai: kas konkrečiai klausėsi, nerodoma (asmens duomenys agregatuose nesaugomi). Parsisiuntimai – vardiniai, nes juos jau rodo parsisiuntimų žurnalas (AD-10); prototipe jame yra tik gruodžio įrašai. <span class="req-tag">AD-19b</span></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script src="assets/stats-data.js"></script>
+<script src="assets/stats-view.js"></script>
+<script>
+  const A = Admin, S = StatsData, V = StatsView;
+  const tr = S.track(A.param("id") || "t4");
+  let p = V.period();
+
+  if (!tr) {
+    document.getElementById("head").innerHTML = `<div><div class="crumbs"><a href="stats.html">Klausymų statistika</a></div><h1>Kūrinys nerastas</h1></div>`;
+    document.getElementById("body").innerHTML = `<div class="panel"><div class="empty">${A.icon("search")}<strong>Tokio kūrinio kataloge nėra</strong><span><a class="link" href="stats.html">Ieškoti kito</a></span></div></div>`;
+    throw new Error("track not found");
+  }
+
+  const ar = S.artist(tr.artistId), al = S.album(tr.albumId);
+  document.title = `${tr.title} – kūrinio statistika — Pakartot.lt administravimas`;
+
+  if (tr.removed) {
+    document.getElementById("removed").innerHTML = `<div class="callout callout-warn">${A.icon("alert")}<div><strong>Teisių turėtojas mano.agata.lt išjungė klausymą ${tr.removed}.</strong> Kūrinys lieka matomas ir randamas svetainėje, bet klausytis ir parsisiųsti gali tik Klausytojas PRO, todėl perklausų beveik nebėra. Sukaupta statistika lieka ir patenka į ataskaitas.</div></div>`;
+  }
+
+  function renderHead() {
+    const arHref = V.withPeriod(`stats-artist.html?id=${ar.id}`, p), alHref = V.withPeriod(`stats-album.html?id=${al.id}`, p);
+    document.getElementById("head").innerHTML = `
+      <div class="ent-head">
+        <span class="ent-cover">${tr.cover ? `<img src="${tr.cover}" alt="" width="76" height="76">` : A.playlistCover({ title: al.name })}</span>
+        <div>
+          <div class="crumbs"><a href="${V.withPeriod("stats.html", p)}">Klausymų statistika</a><span aria-hidden="true">/</span><a href="${arHref}">${A.esc(ar.name)}</a><span aria-hidden="true">/</span><a href="${alHref}">${A.esc(al.name)}</a><span aria-hidden="true">/</span><span>Kūrinys</span></div>
+          <h1>${A.esc(tr.title)} ${tr.explicit ? '<span class="badge badge-18">18+</span>' : ""}</h1>
+          <div class="ent-meta">
+            <span><a href="${arHref}">${A.esc(ar.name)}</a> · <a href="${alHref}">${A.esc(al.name)}</a>, ${tr.no}-as kūrinys</span>
+            <span>${tr.dur}</span>
+          </div>
+        </div>
+      </div>
+      <div class="page-actions" id="export"></div>`;
+    V.exportButtons(document.getElementById("export"), tr, p);
+  }
+
+  function renderAbout() {
+    document.getElementById("about").innerHTML = `
+      <div class="kv-row"><span class="kv-label">Atlikėjas</span><span class="kv-value"><a class="link" href="${V.withPeriod(`stats-artist.html?id=${ar.id}`, p)}">${A.esc(ar.name)}</a></span></div>
+      <div class="kv-row"><span class="kv-label">Albumas</span><span class="kv-value"><a class="link" href="${V.withPeriod(`stats-album.html?id=${al.id}`, p)}">${A.esc(al.name)}</a><span class="cell-sub">${al.year}</span></span></div>
+      <div class="kv-row"><span class="kv-label">Fonogramos gamintojas</span><span class="kv-value">${A.esc(tr.producer)}</span></div>
+      <div class="kv-row"><span class="kv-label">Trukmė</span><span class="kv-value tabular">${tr.dur}</span></div>
+      <div class="kv-row"><span class="kv-label">AGATA ID</span><span class="kv-value mono">${tr.agataId}</span></div>
+      <div class="kv-row"><span class="kv-label">Pakartot ID</span><span class="kv-value mono">${tr.pkId || "—"}</span></div>
+      <div class="kv-row"><span class="kv-label">Būsena</span><span class="kv-value">${tr.removed ? `<span class="badge badge-muted">Klausymas išjungtas</span><span class="cell-sub">Nuo ${tr.removed} – klausyti ir parsisiųsti gali tik Klausytojas PRO</span>` : '<span class="badge badge-dot badge-ok">Klausomas</span>'}${tr.explicit ? '<span class="cell-sub">18+: jaunesniems nei 18 m. negrojamas</span>' : ""}</span></div>`;
+  }
+
+  /* how far plays got: one neutral bar per band; the first band was not counted */
+  function renderReach() {
+    const bands = S.completion(tr, p.from, p.to).filter(b => b.counted);
+    const all = bands.reduce((s, b) => s + b.value, 0);
+    const max = Math.max(1, ...bands.map(b => b.value));
+    document.getElementById("reach-sub").textContent = all
+      ? `${V.num(all)} įskaitytų perklausų pagal tai, kiek kūrinio išklausyta. Perklausa įskaitoma nuo ${SETTINGS.countThreshold.value} s – tolesnis klausymas jos vertės nekeičia.`
+      : "Per šį laikotarpį įskaitytų perklausų nėra.";
+    document.getElementById("reach").innerHTML = bands.map(b => `
+      <li>
+        <span class="reach-label">${b.label}</span>
+        <span class="reach-track"><span class="reach-bar" style="width:${b.value ? Math.max(1, b.value / max * 100) : 0}%"></span></span>
+        <span class="num">${V.num(b.value)}</span>
+        <span class="num muted-2">${all ? V.pct(b.value / all) : "–"}</span>
+      </li>`).join("");
+  }
+
+  function renderDownloads() {
+    const t = S.totals(tr, p.from, p.to);
+    const log = DOWNLOADS.filter(d => d.track === tr.title && d.artist === tr.artist && d.time.slice(0, 10) >= p.from && d.time.slice(0, 10) <= p.to);
+    const href = `downloads.html?q=${encodeURIComponent(tr.title)}&from=${p.from}&to=${p.to}`;
+    document.getElementById("dl-sub").innerHTML = t.downloads
+      ? `${A.plural(t.downloads, ["originalus failas", "originalūs failai", "originalių failų"])} · <a class="link" href="${href}">Parsisiuntimų žurnale</a>`
+      : "Per šį laikotarpį neparsisiųsta.";
+    document.getElementById("dl").innerHTML = log.map(d => {
+      const u = userById(d.userId);
+      return `<li><span><a class="cell-main" href="user.html?id=${u.id}">${A.esc(u.name)}</a><span class="cell-sub">${A.esc(d.format)}</span></span><span class="tabular">${A.dateTime(d.time)}</span></li>`;
+    }).join("") || (t.downloads ? `<li class="muted-2">Prototipo žurnale šio laikotarpio įrašų nėra – jame tik gruodžio įrašai.</li>` : "");
+  }
+
+  function render() {
+    renderHead();
+    renderAbout();
+    V.periodBar(document.getElementById("period"), p, np => { p = np; render(); });
+    V.tiles(document.getElementById("tiles"), tr, p);
+    V.chart(document.getElementById("chart"), tr, p);
+    renderReach();
+    V.counted(document.getElementById("counted"), tr, p);
+    renderDownloads();
+    V.playlists(document.getElementById("playlists"), tr);
+  }
+  render();
+</script>
+</body>
+</html>

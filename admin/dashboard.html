@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apžvalga — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .hello { flex: 1 1 520px; }
+  .big-search { display: flex; gap: 8px; margin-top: 16px; max-width: 640px; }
+  .big-search .input-group { flex: 1; }
+  .big-search .input { height: 48px; font-size: var(--text-body); border-radius: var(--radius-pill); padding-left: 42px; }
+  .big-search .input-group > svg { left: 16px; width: 18px; height: 18px; }
+  .big-search .btn { height: 48px; padding: 0 22px; }
+
+  .attention li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .attention li:first-child { padding-top: 0; }
+  .attention li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .att-icon { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .att-icon svg { width: 17px; height: 17px; }
+  .att-danger { background: var(--danger-tint); color: var(--danger-fg); }
+  .att-warn, .att-info { background: var(--surface-3); color: var(--fg); }
+  .att-text { flex: 1; min-width: 0; }
+  .att-text strong { display: block; font-family: var(--font-head); font-size: var(--text-ui); }
+  .att-text span { color: var(--muted); font-size: var(--text-small); }
+
+  .report-card { overflow: hidden; }
+  .report-card > * { position: relative; }
+  .report-card h2 { font-size: var(--text-subhead); margin: 6px 0 6px; }
+  .report-card p { color: var(--fg-dim); font-size: var(--text-small); }
+  .report-card .btn { margin-top: 16px; }
+
+  .shortcuts { display: grid; gap: 8px; }
+  .shortcut {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .shortcut:hover { border-color: var(--accent); background: var(--surface-2); }
+  .shortcut > svg { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
+  .shortcut strong { display: block; font-family: var(--font-head); font-size: var(--text-ui); }
+  .shortcut span { color: var(--muted-2); font-size: var(--text-caption); }
+  .shortcut .chev { margin-left: auto; color: var(--muted-2); width: 16px; height: 16px; }
+
+  .recent li { padding: 11px 0; border-bottom: 1px solid var(--border); font-size: var(--text-small); display: grid; grid-template-columns: 128px 1fr; gap: 12px; }
+  .recent li:first-child { padding-top: 0; }
+  .recent li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .recent .when { color: var(--muted-2); font-variant-numeric: tabular-nums; }
+  .recent .who { color: var(--muted); }
+</style>
+</head>
+<body data-page="dashboard">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div class="hello">
+        <div class="eyebrow">Apžvalga · 2026-12-08</div>
+        <h1>Labas, Rūta</h1>
+        <p class="lede">Dažniausia užduotis – rasti naudotoją. Įveskite el. paštą ar vardą.</p>
+        <form class="big-search" action="users.html" method="get" role="search">
+          <div class="input-group">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" name="q" type="search" placeholder="El. paštas arba vardas" aria-label="Ieškoti naudotojo" autocomplete="off">
+          </div>
+          <button class="btn btn-primary" type="submit">Ieškoti</button>
+        </form>
+      </div>
+    </header>
+
+    <section aria-labelledby="tiles-title">
+      <h2 class="sr-only" id="tiles-title">Pagrindiniai skaičiai</h2>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <div class="cols cols-main-side">
+      <div class="stack">
+        <section class="panel" aria-labelledby="att-title">
+          <div class="panel-head">
+            <div><h2 id="att-title">Reikia dėmesio</h2><p class="panel-sub">Kas šiandien gali sulaukti naudotojų skambučių ar laukia jūsų sprendimo.</p></div>
+          </div>
+          <ul class="attention" id="attention"></ul>
+        </section>
+
+        <section class="panel tone-bedugne" aria-labelledby="recent-title">
+          <div class="panel-head">
+            <h2 id="recent-title">Paskutiniai administratorių veiksmai</h2>
+            <a class="link small" href="audit.html">Visas audito žurnalas →</a>
+          </div>
+          <ul class="recent" id="recent"></ul>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="panel report-card" aria-labelledby="rep-title" id="report"></section>
+
+        <section class="panel" aria-labelledby="sc-title">
+          <div class="panel-head"><h2 id="sc-title">Greitieji veiksmai</h2></div>
+          <div class="shortcuts">
+            <a class="shortcut" href="coupons.html?new=1">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M13 6v2M13 11v2M13 16v2"/></svg>
+              <div><strong>Sukurti kuponą</strong><span>1, 6 ar 12 mėn. – kodas iš karto</span></div>
+              <svg class="chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+            <a class="shortcut" href="playlist-edit.html?new=1">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M3 11h12M3 16h7"/><circle cx="17.5" cy="17" r="2.5"/><path d="M20 17V7l-2.5 1"/></svg>
+              <div><strong>Naujas AGATA grojaraštis</strong><span>Sukuriamas kaip juodraštis</span></div>
+              <svg class="chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+            <a class="shortcut" href="homepage.html">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h3v-6h6v6h3a1 1 0 0 0 1-1v-9"/></svg>
+              <div><strong>Redaguoti pradinį puslapį</strong><span>Grojaraščių tvarka ir juostos</span></div>
+              <svg class="chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Tik skaičiai ir užduočių sąrašas – grafikai ir statistikos peržiūra numatyti 2 etape (AD-19b). Skaičiai iliustraciniai, apskaičiuoti ~50 tūkst. naudotojų bazei. <span class="req-tag">AD-01</span> <span class="req-tag">AD-06</span> <span class="req-tag">AD-08</span> <span class="req-tag">AD-19</span></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+  const A = Admin;
+  const firstName = ADMIN.name.split(" ")[0];
+  document.querySelector(".hello h1").textContent = `Labas, ${firstName}`;
+
+  /* ---- tiles: counts only. Totals are illustrative; the "redeemed" figure
+     comes from the coupon list so it matches the coupons page. ---- */
+  const redeemed = COUPONS.filter(c => c.status === "panaudotas").length;
+  const unused = COUPONS.filter(c => c.status === "nepanaudotas").length;
+  /* platform totals come from one place (TOTALS) so every screen agrees.
+     New subscriptions compare month to date with the same days of last month. */
+  const MON = ["saus.", "vas.", "kov.", "bal.", "geg.", "birž.", "liep.", "rugp.", "rugs.", "spal.", "lapkr.", "gruod."];
+  const span = (f, t) => `${+f.slice(8)}–${+t.slice(8)} ${MON[+f.slice(5, 7) - 1]}`;
+  const ns = TOTALS.newSubsMtd;
+  const tiles = [
+    { label: "Aktyvios prenumeratos", value: TOTALS.activeSubs, meta: `Su automatiniu pratęsimu: ${A.fmtInt(TOTALS.activeAutoRenew)}`, href: "subscriptions.html?group=aktyvios" },
+    { label: `Naujos prenumeratos, ${span(ns.from, ns.to)}`, value: ns.count, meta: `${span(ns.prevFrom, ns.prevTo)}: ${ns.prevCount} · per visą lapkritį: ${ns.prevMonthTotal}`, href: "subscriptions.html" },
+    { label: "Panaudoti kuponai", value: redeemed, meta: `Dar nepanaudoti: ${unused}`, href: "coupons.html" },
+    { label: "Klausytojai PRO", value: TOTALS.pro, meta: "Daugiausia radijo stotys", href: "users.html?role=pro" },
+    { label: "Naudotojai", value: TOTALS.users, meta: `Registruoti per 7 d.: ${TOTALS.newUsers7d}`, href: "users.html" },
+  ];
+  document.getElementById("tiles").innerHTML = tiles.map(t => `
+    <a class="tile" href="${t.href}">
+      <span class="tile-label">${t.label}</span>
+      <span class="tile-value">${A.fmtInt(t.value)}</span>
+      <span class="tile-meta">${t.meta}</span>
+    </a>`).join("");
+
+  /* ---- needs attention, built from the shared data ---- */
+  const items = [];
+  USERS.filter(u => u.sub && u.sub.status === "nepavyko").forEach(u => {
+    const p = PAYMENTS.find(x => x.userId === u.id && x.status === "nepavyko");
+    items.push({ kind: "danger", icon: "card",
+      title: `Nepavyko nurašyti: ${u.name}`,
+      text: `${p && p.error ? p.error + " · " : ""}pakartotinis bandymas ${A.date(u.sub.retry)}`,
+      href: `user.html?id=${u.id}`, cta: "Atidaryti" });
+  });
+  USERS.filter(u => !u.verified && !u.anonymized).forEach(u => {
+    items.push({ kind: "warn", icon: "mail",
+      title: `Nepatvirtintas el. paštas: ${u.email}`,
+      text: `Registravosi ${u.registered} – jei skambins, galite patvirtinti rankiniu būdu`,
+      href: `user.html?id=${u.id}`, cta: "Atidaryti" });
+  });
+  COUPONS.filter(c => c.status === "nepanaudotas" && c.validUntil <= "2026-12-31").forEach(c => {
+    items.push({ kind: "warn", icon: "ticket",
+      title: `Nepanaudotas kuponas baigia galioti: ${c.code}`,
+      text: `Panaudoti iki ${c.validUntil} · ${c.note}`,
+      href: "coupons.html?status=nepanaudotas", cta: "Peržiūrėti" });
+  });
+  AGATA_PLAYLISTS.filter(p => p.status === "juodrastis").forEach(p => {
+    items.push({ kind: "info", icon: "playlist",
+      title: `Juodraštis: ${p.title}`,
+      text: `Redagavo ${p.updatedBy} ${A.dateTime(p.updated)} · viešai nematomas`,
+      href: `playlist-edit.html?id=${p.id}`, cta: "Tęsti" });
+  });
+
+  document.getElementById("attention").innerHTML = items.length ? items.map(i => `
+    <li>
+      <span class="att-icon att-${i.kind}">${A.icon(i.icon)}</span>
+      <div class="att-text"><strong>${A.esc(i.title)}</strong><span>${A.esc(i.text)}</span></div>
+      <a class="btn btn-ghost btn-sm" href="${i.href}">${i.cta}</a>
+    </li>`).join("") : `<li><span class="muted">Viskas tvarkoje – laukiančių užduočių nėra.</span></li>`;
+
+  /* ---- month-end report ---- */
+  const r = STAT_REPORTS[0];
+  document.getElementById("report").innerHTML = `
+    <div class="eyebrow">Mėnesio pabaiga</div>
+    <h2 id="rep-title">${r.period}: statistika atlyginimams paruošta</h2>
+    <p>Sugeneruota ${A.dateTime(r.generated)} · ${A.fmtInt(r.listens)} įskaitytų perklausų, ${A.fmtInt(r.rows)} eilučių. Laikotarpis uždarytas – skaičiai nebesikeis.</p>
+    <a class="btn btn-primary btn-sm" href="stats.html">${A.icon("download")} Atsisiųsti ataskaitą</a>`;
+
+  /* ---- recent audit ---- */
+  document.getElementById("recent").innerHTML = AUDIT.slice(0, 5).map(a => `
+    <li>
+      <span class="when">${A.dateTime(a.time)}</span>
+      <span><span class="who">${A.esc(a.admin)}</span> · ${A.esc(a.action)}${a.target && a.target !== "—" ? `: ${a.targetHref ? `<a class="link" href="${a.targetHref}">${A.esc(a.target)}</a>` : A.esc(a.target)}` : ""}</span>
+    </li>`).join("");
+</script>
+</body>
+</html>

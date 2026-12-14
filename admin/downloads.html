@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parsisiuntimai — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .panel-pad { padding: 20px 22px 0; }
+  .date-range { display: inline-flex; align-items: center; gap: 6px; }
+  .date-range .input { width: 150px; }
+  .date-range span { color: var(--muted-2); }
+  /* search, person, dates and export fit one row at 1440px */
+  .toolbar { flex-wrap: nowrap; }
+  .toolbar .input-group { flex: 1 1 200px; max-width: 320px; }
+  .toolbar .select { min-width: 0; width: 200px; flex: 0 1 200px; }
+  .date-range .input { width: 140px; }
+  @media (max-width: 1279px) { .toolbar { flex-wrap: wrap; } }
+  .fmt { font-size: var(--text-small); color: var(--fg-dim); white-space: nowrap; }
+  .summary { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: -2px 0 14px; font-size: var(--text-small); color: var(--muted); }
+  .bundle-toggle { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: var(--fg); font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
+  .bundle-toggle svg { width: 14px; height: 14px; transition: transform 0.15s ease; flex-shrink: 0; }
+  .bundle-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  tr.bundle-item td { background: rgba(255, 255, 255, 0.02); padding-top: 8px; padding-bottom: 8px; }
+  tr.bundle-item td:first-child { border-left: 2px solid var(--border); }
+  .summary strong { color: var(--fg); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body data-page="downloads">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Ataskaitos ir žurnalai</div>
+        <h1>Parsisiuntimai</h1>
+        <p class="lede">Klausytojų PRO ir administratorių parsisiuntimai: kas, ką ir kada. Kūrinys, albumas ar grojaraštis atsisiunčiamas vienu ZIP archyvu – kiekvienam kūriniui atskiras aplankas su originaliu failu (tokio formato, kokio įkeltas) ir metaduomenų failu. Formato pasirinkimo nėra.</p>
+      </div>
+    </header>
+
+    <div id="limit-callout"></div>
+
+    <section class="panel flush" aria-labelledby="log-title">
+      <div class="panel-pad">
+        <h2 class="sr-only" id="log-title">Parsisiuntimų žurnalas</h2>
+        <div class="toolbar">
+          <div class="input-group">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" id="q" type="search" placeholder="Kūrinys, atlikėjas, albumas ar grojaraštis" aria-label="Ieškoti pagal kūrinį, atlikėją, albumą ar grojaraštį" autocomplete="off" data-search-shortcut>
+          </div>
+          <select class="select" id="user" aria-label="Naudotojas"></select>
+          <div class="date-range" role="group" aria-label="Laikotarpis">
+            <input class="input" type="date" id="from" aria-label="Nuo">
+            <span aria-hidden="true">–</span>
+            <input class="input" type="date" id="to" aria-label="Iki">
+          </div>
+          <span class="toolbar-spacer"></span>
+          <button class="btn btn-ghost btn-sm" type="button" id="export"></button>
+        </div>
+        <div class="summary" id="summary" aria-live="polite"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="table">
+          <thead>
+            <tr>
+              <th scope="col" data-sort="time" data-sort-first="desc">Laikas</th>
+              <th scope="col">Naudotojas</th>
+              <th scope="col">Kas parsisiųsta</th>
+              <th scope="col">Tipas</th>
+              <th scope="col">Formatai</th>
+              <th scope="col" class="num">ZIP dydis</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>
+          <strong>Parsisiuntimų nerasta</strong>
+          <span>Pakeiskite laikotarpį arba išvalykite filtrus.</span>
+          <button class="btn btn-ghost btn-sm" type="button" id="clear">Išvalyti filtrus</button>
+        </div>
+      </div>
+      <div class="table-foot">
+        <span id="retention"></span>
+        <span>Žurnalo įrašų redaguoti ar trinti negalima.</span>
+      </div>
+    </section>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Rodomi pavyzdiniai įrašai. Viena eilutė – vienas ZIP; išskleidus matomi kūriniai. CSV eksportas – po eilutę kiekvienam kūriniui, su ZIP numeriu (XLS formato nėra). Prielaida: valandos riba skaičiuoja kūrinius, ne ZIP archyvus – laukia AGATA patvirtinimo. <span class="req-tag">AD-10</span> <span class="req-tag">D-4</span></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script src="assets/stats-data.js"></script>
+<script>
+  const A = Admin;
+  const fold = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  const q = document.getElementById("q");
+  const userSel = document.getElementById("user");
+  const from = document.getElementById("from");
+  const to = document.getElementById("to");
+  document.getElementById("export").innerHTML = `${A.icon("download")} Eksportuoti CSV`;
+
+  /* everyone who appears in the log, PRO first */
+  const loggers = [...new Set(DOWNLOAD_ZIPS.map(d => d.userId))].map(userById);
+  const itemsOf = z => DOWNLOADS.filter(d => d.zip === z.id);
+  const mb = str => parseFloat(str.replace(",", "."));
+  const zipSize = z => itemsOf(z).reduce((s, d) => s + mb(d.size), 0);
+  const fmtMb = n => n.toFixed(1).replace(".", ",") + " MB";
+  const openZips = new Set();
+  userSel.innerHTML = `<option value="">Visi naudotojai</option>` + loggers.map(u => `<option value="${u.id}">${A.esc(u.name)}</option>`).join("");
+  userSel.value = A.param("user") || "";
+  q.value = A.param("q") || "";
+  from.value = A.param("from") || "";
+  to.value = A.param("to") || "";
+  const sort = A.sortState("time", "desc");
+
+  document.getElementById("retention").innerHTML =
+    `Įrašai saugomi ${SETTINGS.downloadRetention.value} mėn., vėliau šalinami automatiškai. <a class="link" href="settings.html">Keisti nustatymuose</a>`;
+
+  /* hourly-limit hits (D-3) — the reason a PRO user calls support */
+  document.getElementById("limit-callout").innerHTML = DOWNLOAD_LIMIT_HITS.length ? `
+    <div class="callout callout-warn">${A.icon("clock")}<div>
+      <strong>Valandos riba (${SETTINGS.downloadLimit.value} kūrinių) pasiekta ${A.plural(DOWNLOAD_LIMIT_HITS.length, ["kartą", "kartus", "kartų"])} per 7 d.</strong>
+      ${DOWNLOAD_LIMIT_HITS.map(h => { const u = userById(h.userId); return `<br><span class="tabular">${h.time}</span> – <a class="link" href="user.html?id=${u.id}">${A.esc(u.name)}</a> (${h.count} kūrinių per valandą); naudotojas matė pranešimą „Pasiekta riba, bandykite vėliau“.`; }).join("")}
+      <div class="callout-actions"><a class="btn btn-secondary btn-sm" href="settings.html">Valandos riba nustatymuose</a></div>
+    </div></div>` : "";
+
+  function filtered() {
+    const term = fold(q.value.trim());
+    return A.sortList(DOWNLOAD_ZIPS.filter(z =>
+      (!userSel.value || z.userId === userSel.value) &&
+      (!from.value || z.time.slice(0, 10) >= from.value) &&
+      (!to.value || z.time.slice(0, 10) <= to.value) &&
+      (!term || fold(`${z.title} ${z.artist}`).includes(term) || itemsOf(z).some(d => fold(`${d.track} ${d.artist} ${d.album}`).includes(term)))
+    ), sort, { time: z => z.time });
+  }
+
+  function render() {
+    const list = filtered();
+    const trackCell = d => {
+      const st = StatsData.findTrack(d.track, d.artist);
+      return `${st ? `<a class="cell-main" href="stats-track.html?id=${st.id}">${A.esc(d.track)}</a>` : `<span class="cell-main">${A.esc(d.track)}</span>`}<span class="cell-sub">${A.esc(d.artist)} · ${st ? `<a class="link" href="stats-album.html?id=${st.albumId}">${A.esc(d.album)}</a>` : A.esc(d.album)}</span>`;
+    };
+    document.getElementById("rows").innerHTML = list.map(z => {
+      const u = userById(z.userId);
+      const items = itemsOf(z);
+      const formats = [...new Set(items.map(d => d.format))];
+      const isOpen = openZips.has(z.id);
+      const what = items.length === 1 && z.kind === "track"
+        ? trackCell(items[0])
+        : `<button class="bundle-toggle" type="button" data-zip="${z.id}" aria-expanded="${isOpen}" aria-controls="zip-${z.id}">${A.icon("right")}${A.esc(z.title)}</button><span class="cell-sub">${A.esc(z.artist)} · ${A.plural(items.length, ["kūrinys", "kūriniai", "kūrinių"])}${z.note ? ` (${A.esc(z.note)})` : ""}</span>`;
+      return `
+      <tr>
+        <td class="tabular nowrap">${A.dateTime(z.time)}</td>
+        <td><a class="cell-main" href="user.html?id=${u.id}">${A.esc(u.name)}</a><span class="cell-sub">${A.esc(u.email)}</span></td>
+        <td>${what}</td>
+        <td>${DOWNLOAD_KINDS[z.kind]}</td>
+        <td class="fmt">${formats.map(A.esc).join("<br>")}</td>
+        <td class="num">${fmtMb(zipSize(z))}</td>
+      </tr>
+      ${isOpen ? items.map((d, i) => `
+      <tr class="bundle-item"${i === 0 ? ` id="zip-${z.id}"` : ""}>
+        <td></td><td></td>
+        <td>${trackCell(d)}</td>
+        <td class="muted-2">Kūrinys</td>
+        <td class="fmt">${A.esc(d.format)}</td>
+        <td class="num">${A.esc(d.size)}</td>
+      </tr>`).join("") : ""}`;
+    }).join("");
+    document.getElementById("empty").hidden = list.length > 0;
+    const users = new Set(list.map(z => z.userId)).size;
+    const tracks = list.reduce((n, z) => n + itemsOf(z).length, 0);
+    document.getElementById("summary").innerHTML =
+      `<span>Parsisiuntimų (ZIP): <strong>${list.length}</strong></span><span>Kūrinių: <strong>${tracks}</strong></span><span>Naudotojų: <strong>${users}</strong></span><span>Klausytojų PRO iš viso: <strong>${A.fmtInt(TOTALS.pro)}</strong></span>`;
+    A.setParams({ q: q.value.trim(), user: userSel.value, from: from.value, to: to.value, sort: sort.key === "time" && sort.dir === "desc" ? "" : A.sortParam(sort) });
+  }
+  A.sortable(document.getElementById("table"), sort, () => render());
+
+  [q, userSel, from, to].forEach(el => el.addEventListener("input", render));
+  document.getElementById("rows").addEventListener("click", e => {
+    const b = e.target.closest("[data-zip]"); if (!b) return;
+    openZips.has(b.dataset.zip) ? openZips.delete(b.dataset.zip) : openZips.add(b.dataset.zip);
+    render();
+    document.querySelector(`[data-zip="${b.dataset.zip}"]`).focus();
+  });
+  document.getElementById("clear").addEventListener("click", () => { q.value = ""; userSel.value = ""; from.value = ""; to.value = ""; render(); q.focus(); });
+  document.getElementById("export").addEventListener("click", () => {
+    const n = filtered().reduce((k, z) => k + itemsOf(z).length, 0);
+    AUDIT.unshift({ time: A.nowStamp(), admin: ADMIN.name, action: "Eksportavo parsisiuntimų žurnalą (CSV)", object: "ataskaita", target: "Parsisiuntimų žurnalas", targetHref: "downloads.html", from: null, to: `${n} eilučių`, reason: null });
+    A.toast(`CSV paruoštas: ${A.plural(n, ["įrašas", "įrašai", "įrašų"])} pagal filtrus`, { audit: true });
+  });
+
+  render();
+</script>
+</body>
+</html>

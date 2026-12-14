@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pradinis puslapis — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .intro-fields { display: grid; gap: 0 16px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { .intro-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }
+  .banner-warn { display: block; margin-top: 4px; color: var(--fg-dim); }
+  .field-foot { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .char-count { color: var(--muted-2); font-size: var(--text-caption); white-space: nowrap; }
+  .token { font-family: var(--font-mono); font-size: 0.92em; color: var(--fg); background: var(--surface-3); padding: 1px 5px; border-radius: 4px; }
+
+  .preview-label { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+  .preview-label svg { width: 15px; height: 15px; color: var(--muted-2); }
+  /* the preview depicts the PUBLIC site, so it keeps the public site's own brand
+     ground and spotlight — the only place the admin shows them */
+  .preview-frame {
+    --gelme: #160734; --bedugne: #070212; --fg-dim: #f0f0f0;
+    --gradient-spotlight: linear-gradient(135deg, #16f3dd 0%, #00d0ff 35%, #481bcf 75%, #ec00bf 100%);
+    border-radius: calc(var(--radius-lg) + 6px); background: var(--bedugne); padding: 6px; border: 1px dashed var(--border-strong);
+  }
+
+  /* the visitor bar: fixed to the bottom of every public page for visitors who are not logged in */
+  .page-ghost { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; height: 30px; overflow: hidden; margin: 0 6px; }
+  .page-ghost img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px 6px 0 0; opacity: 0.55; }
+  .visitor-bar {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px 24px;
+    padding: 14px 18px; border-radius: var(--radius-lg); color: #fff;
+    background: linear-gradient(90deg, #4a1fc9 0%, #7428c2 55%, #c42ab6 100%);
+  }
+  .visitor-bar-line { font-size: var(--text-ui); line-height: 1.4; }
+  .visitor-bar-title { font-family: var(--font-head); font-weight: 700; font-size: var(--text-body); letter-spacing: 0.06em; text-transform: uppercase; text-align: center; }
+  .visitor-bar-title strong { font-weight: inherit; }
+  .visitor-bar-btn {
+    justify-self: end; display: inline-flex; align-items: center; height: 36px; padding: 0 18px;
+    border-radius: var(--radius-pill); background: #fff; color: #0c0c0e;
+    font-family: var(--font-head); font-weight: 700; font-size: var(--text-small); white-space: nowrap;
+  }
+  @media (max-width: 760px) {
+    .visitor-bar { grid-template-columns: minmax(0, 1fr); text-align: center; }
+    .visitor-bar-btn { justify-self: center; }
+  }
+  .visitor-bar .empty-preview { color: rgba(255, 255, 255, 0.7); text-transform: none; letter-spacing: 0; }
+
+  /* the banner for registered users without a subscription (PakartotDesigns styles.css: .hero.hero-banner) */
+  .hero-banner {
+    position: relative; overflow: hidden;
+    border-radius: var(--radius-lg); background: var(--gelme);
+    padding: 22px;
+  }
+  .hero-banner::before {
+    content: ""; position: absolute; top: -40%; right: -10%; width: 70%; height: 180%;
+    background: var(--gradient-spotlight);
+    clip-path: polygon(0% 100%, 78% 0%, 54% 100%);
+    opacity: 0.28; pointer-events: none;
+  }
+  .hero-banner .hero-content { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 18px 28px; flex-wrap: wrap; }
+  .hero-banner .eyebrow { margin-bottom: 6px; }
+  .hero-banner h2 { font-size: var(--text-subhead); max-width: 640px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .hero-actions .btn { pointer-events: none; height: 36px; }
+  .empty-preview { color: var(--muted-2); font-style: italic; }
+
+  .home-list .pos {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--surface-3); font-family: var(--font-head); font-weight: 700; font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+  .home-list tr.is-first-row .pos { background: var(--fg); color: var(--bg); }
+  .fold-row td { padding: 0 !important; border-bottom: 0 !important; }
+  .fold-line {
+    display: flex; align-items: center; gap: 12px; padding: 8px 22px;
+    color: var(--muted-2); font-size: var(--text-xs); font-family: var(--font-head); font-weight: 600;
+  }
+  .fold-line::before, .fold-line::after { content: ""; flex: 1; height: 1px; background: repeating-linear-gradient(90deg, var(--border-strong) 0 6px, transparent 6px 12px); }
+  .move-btns { display: inline-flex; gap: 4px; }
+  .add-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 16px 22px; border-top: 1px solid var(--border); }
+  .add-row .field { margin: 0; flex: 1 1 280px; max-width: 440px; }
+
+  .auto-list li { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .auto-list li:first-child { padding-top: 0; }
+  .auto-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .auto-list strong { display: block; font-family: var(--font-head); font-size: var(--text-ui); }
+  .auto-list span { color: var(--muted); font-size: var(--text-small); }
+  .auto-list .badge { margin-left: auto; flex-shrink: 0; }
+</style>
+</head>
+<body data-page="homepage">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Turinys</div>
+        <h1>Pradinis puslapis</h1>
+        <p class="lede">Juostos lankytojams ir naudotojams be prenumeratos, AGATA grojaraščių eilė. Pakeitimai svetainėje matomi per 5 min.</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-ghost btn-sm" href="../home.html" target="_blank" rel="noopener">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+          Atidaryti svetainėje
+        </a>
+      </div>
+    </header>
+
+    <!-- (a) visitor bar on every page (SV-23) -->
+    <section class="panel" aria-labelledby="vb-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="vb-heading">Juosta lankytojams</h2>
+          <p class="panel-sub">Neprisijungusiems – kiekvieno puslapio apačioje. <span id="vb-meta"></span></p>
+        </div>
+        <div class="panel-head-actions">
+          <span class="badge badge-warn badge-dot" id="vb-dirty" hidden>Neišsaugota</span>
+          <button class="btn btn-quiet btn-sm" type="button" id="vb-reset" disabled>Atkurti</button>
+          <button class="btn btn-primary btn-sm" type="button" id="vb-save" disabled>Išsaugoti juostą</button>
+        </div>
+      </div>
+      <form novalidate>
+        <div class="intro-fields">
+          <div class="field">
+            <label for="vb-line">Tekstas kairėje</label>
+            <input class="input" id="vb-line" maxlength="60" aria-describedby="vb-line-count">
+            <div class="field-foot">
+              <span></span>
+              <span style="display:flex;gap:10px;align-items:center"><span class="char-count" id="vb-line-count"></span></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="vb-title">Antraštė centre<span class="req" aria-hidden="true">*</span></label>
+            <input class="input" id="vb-title" maxlength="50" required aria-describedby="vb-title-hint vb-title-err vb-title-count">
+            <div class="field-foot">
+              <span><span class="field-error" id="vb-title-err" hidden>Įveskite antraštę.</span><span class="field-hint" id="vb-title-hint"><span class="token">{kaina}</span> pakeičiama kaina iš <a class="link" href="settings.html">nustatymų</a> – dabar <strong data-price-now></strong>. Pakeitus kainą, tekstas atsinaujina pats.</span></span>
+              <span style="display:flex;gap:10px;align-items:center"><button class="btn btn-quiet btn-sm" type="button" id="vb-insert-price">Įterpti <span class="token">{kaina}</span></button><span class="char-count" id="vb-title-count"></span></span>
+            </div>
+          </div>
+        </div>
+        <span class="field-error banner-warn" id="vb-warn" hidden></span>
+      </form>
+
+      <div class="preview-label">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="eyebrow">Peržiūra – taip mato neprisijungęs lankytojas</span>
+      </div>
+      <div class="preview-frame" aria-hidden="true">
+        <div class="page-ghost"><img src="assets/covers/al-gjan.jpg" alt=""><img src="assets/covers/al-imbieras.jpg" alt=""><img src="assets/covers/al-pilkauskas.jpg" alt=""><img src="assets/covers/top-spindi.jpg" alt=""><img src="assets/covers/al-lijundra.jpg" alt=""><img src="assets/covers/pl-kernagis.jpg" alt=""></div>
+        <div class="visitor-bar">
+          <div class="visitor-bar-line" id="vb-p-line"></div>
+          <div class="visitor-bar-title" id="vb-p-title"></div>
+          <span class="visitor-bar-btn">Registruotis</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- (a2) banner for registered users without a subscription -->
+    <section class="panel" aria-labelledby="rb-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="rb-heading">Juosta naudotojams be prenumeratos</h2>
+          <p class="panel-sub">Prisijungusiems, kurie prenumeratos neturi. <span id="rb-meta"></span></p>
+        </div>
+        <div class="panel-head-actions">
+          <span class="badge badge-warn badge-dot" id="rb-dirty" hidden>Neišsaugota</span>
+          <button class="btn btn-quiet btn-sm" type="button" id="rb-reset" disabled>Atkurti</button>
+          <button class="btn btn-primary btn-sm" type="button" id="rb-save" disabled>Išsaugoti juostą</button>
+        </div>
+      </div>
+      <form novalidate>
+        <div class="intro-fields">
+          <div class="field">
+            <label for="rb-eyebrow">Antraštėlė</label>
+            <input class="input" id="rb-eyebrow" maxlength="40" aria-describedby="rb-eyebrow-hint rb-eyebrow-count">
+            <div class="field-foot">
+              <span><span class="field-hint" id="rb-eyebrow-hint">Rodoma didžiosiomis raidėmis</span></span>
+              <span style="display:flex;gap:10px;align-items:center"><span class="char-count" id="rb-eyebrow-count"></span></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="rb-title">Antraštė<span class="req" aria-hidden="true">*</span></label>
+            <input class="input" id="rb-title" maxlength="90" required aria-describedby="rb-title-err rb-title-count">
+            <div class="field-foot">
+              <span><span class="field-error" id="rb-title-err" hidden>Įveskite antraštę.</span></span>
+              <span style="display:flex;gap:10px;align-items:center"><span class="char-count" id="rb-title-count"></span></span>
+            </div>
+          </div>
+        </div>
+        <span class="field-error banner-warn" id="rb-warn" hidden></span>
+      </form>
+
+      <div class="preview-label">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="eyebrow">Peržiūra – taip mato naudotojas be prenumeratos</span>
+      </div>
+      <div class="preview-frame" aria-hidden="true">
+        <div class="hero-banner">
+          <div class="hero-content">
+            <div>
+              <div class="eyebrow" id="rb-p-eyebrow"></div>
+              <h2 id="rb-p-title"></h2>
+            </div>
+            <div class="hero-actions">
+              <span class="btn btn-primary btn-sm">Įsigyti prenumeratą</span>
+              <span class="btn btn-ghost btn-sm">Įvesti kuponą</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="cols cols-main-side">
+
+      <!-- (b) AGATA playlists on home, AD-05 -->
+      <section class="panel flush" aria-labelledby="home-pl-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="home-pl-title">AGATA grojaraščiai pradiniame puslapyje</h2>
+            <p class="panel-sub">Svetainė rodo tiek, kiek telpa vienoje eilėje (plačiame ekrane ~6, telefone 2). „Rodyti visus“ atveria visą sąrašą šia tvarka.</p>
+          </div>
+          <div class="panel-head-actions">
+            <span class="badge badge-warn badge-dot" id="order-dirty" hidden>Neišsaugota</span>
+            <button class="btn btn-quiet btn-sm" type="button" id="order-reset" disabled>Atkurti</button>
+            <button class="btn btn-primary btn-sm" type="button" id="order-save" disabled>Išsaugoti tvarką</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table home-list">
+            <thead>
+              <tr>
+                <th scope="col" style="width:1%">Vieta</th>
+                <th scope="col">Grojaraštis</th>
+                <th scope="col" class="num">Kūriniai</th>
+                <th scope="col" class="col-actions"><span class="sr-only">Tvarka ir šalinimas</span></th>
+              </tr>
+            </thead>
+            <tbody id="home-rows"></tbody>
+          </table>
+          <div class="empty" id="home-empty" hidden>
+            <strong>Pradiniame puslapyje grojaraščių nėra</strong>
+            <span>Blokas „AGATA grojaraščiai“ svetainėje bus paslėptas. Pridėkite bent vieną žemiau.</span>
+          </div>
+        </div>
+        <div class="add-row">
+          <div class="field">
+            <label for="add-sel">Pridėti paskelbtą grojaraštį</label>
+            <select class="select" id="add-sel"></select>
+          </div>
+          <button class="btn btn-secondary btn-sm" type="button" id="add-btn" style="height:40px">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Pridėti į galą
+          </button>
+          <span class="toolbar-note" style="flex-basis:100%">Juodraščiai čia nesiūlomi – pirmiausia juos <a class="link" href="playlists.html?status=juodrastis">paskelbkite</a>.</span>
+        </div>
+        <p class="sr-only" aria-live="polite" id="order-live"></p>
+      </section>
+
+      <!-- automatic blocks: shown for orientation, not editable in MVP -->
+      <section class="panel tone-bedugne" aria-labelledby="auto-title">
+        <div class="panel-head"><div><h2 id="auto-title">Kiti blokai</h2><p class="panel-sub">Pildomi automatiškai – rankiniu būdu nekeičiami.</p></div></div>
+        <ul class="auto-list" id="auto-list"></ul>
+        <p class="small muted-2" style="margin-top:16px">Blokų tvarkos keitimas ir pranešimų juosta – 2 etape (AD-16, SV-24).</p>
+      </section>
+
+    </div>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Peržiūros atkartoja viešo maketo juostas. Juostų mygtukai nekeičiami; registracijos mygtuke „nemokamai“ nerašoma (dirbtuvių sprendimas 2026-12-10). Tvarka keičiama mygtukais; vilkimas – 2 etape. <span class="req-tag">AD-05</span> <span class="req-tag">SV-23</span></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+  const A = Admin;
+  const $ = id => document.getElementById(id);
+  const priceText = () => A.money(SETTINGS.price.value);
+  const count = p => p.tracks.length || p.trackCount || 0;
+  const stampNow = () => A.nowStamp();
+
+  /* ---------------- (a) banners ---------------- */
+  /* both banners share one editor: fields, live preview, dirty state, save with audit.
+     {kaina} in any field is filled from the price setting. */
+  const fill = v => A.esc(v).split("{kaina}").join(`<strong>${A.esc(priceText())}</strong>`);
+  document.querySelectorAll("[data-price-now]").forEach(el => { el.textContent = priceText(); });
+
+  function bannerEditor(id, data, fields, label) {
+    let saved = fields.map(f => data[f]);
+    const inp = f => $(`${id}-${f}`);
+    const values = () => fields.map(f => inp(f).value);
+    const dirty = () => JSON.stringify(values()) !== JSON.stringify(saved);
+    const title = inp("title");
+
+    function render() {
+      fields.forEach(f => {
+        const el = inp(f), p = $(`${id}-p-${f}`), v = el.value;
+        $(`${id}-${f}-count`).textContent = `${v.length} / ${el.maxLength}`;
+        if (el.required) p.innerHTML = v.trim() ? fill(v) : '<span class="empty-preview">Antraštė</span>';
+        else { p.innerHTML = fill(v); p.hidden = !v.trim(); }
+      });
+      /* a typed-in price goes stale the day the setting changes */
+      const hard = /\d+[,.]\d{2}\s?€/.test(values().join(" "));
+      $(`${id}-warn`).hidden = !hard;
+      $(`${id}-warn`).textContent = hard ? "Tekste įrašyta kaina. Naudokite {kaina}, kad ji atsinaujintų pakeitus nustatymus." : "";
+      const d = dirty();
+      $(`${id}-dirty`).hidden = !d;
+      $(`${id}-save`).disabled = !d;
+      $(`${id}-reset`).disabled = !d;
+      $(`${id}-meta`).textContent = `Paskutinį kartą keitė ${data.updatedBy}, ${A.dateTime(data.updated)}.`;
+    }
+
+    fields.forEach(f => {
+      inp(f).value = data[f];
+      inp(f).addEventListener("input", () => {
+        if (f === "title" && title.value.trim()) { title.removeAttribute("aria-invalid"); $(`${id}-title-err`).hidden = true; }
+        render();
+      });
+    });
+
+    $(`${id}-reset`).addEventListener("click", () => { fields.forEach((f, i) => { inp(f).value = saved[i]; }); render(); title.focus(); });
+
+    $(`${id}-save`).addEventListener("click", () => {
+      if (!title.value.trim()) { title.setAttribute("aria-invalid", "true"); $(`${id}-title-err`).hidden = false; title.focus(); return; }
+      A.confirmAction({
+        title: "Išsaugoti juostą?",
+        body: `<p>Naują „${A.esc(label)}“ tekstą svetainėje matys per 5 min.</p>`,
+        confirmLabel: "Išsaugoti",
+        onConfirm: () => {
+          const before = saved[fields.indexOf("title")];
+          fields.forEach(f => { data[f] = inp(f).value; });
+          saved = values();
+          data.updated = stampNow(); data.updatedBy = ADMIN.name;
+          AUDIT.unshift({ time: data.updated, admin: ADMIN.name, action: "Redagavo juostos tekstą", object: "pradinis", target: label, targetHref: "homepage.html", from: before, to: data.title, reason: null });
+          render(); A.toast("Juosta išsaugota", { audit: true, href: "audit.html?object=pradinis" });
+        },
+      });
+    });
+
+    render();
+    return { dirty, render };
+  }
+
+  const visitorBar = bannerEditor("vb", { ...HOME_BANNERS.visitor }, ["line", "title"], "Juosta lankytojams");
+  const registeredBar = bannerEditor("rb", { ...HOME_BANNERS.registered }, ["eyebrow", "title"], "Juosta naudotojams be prenumeratos");
+
+  $("vb-insert-price").addEventListener("click", () => {
+    const el = $("vb-title"), s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? s;
+    el.value = el.value.slice(0, s) + "{kaina}" + el.value.slice(e);
+    el.focus(); el.setSelectionRange(s + 7, s + 7);
+    el.dispatchEvent(new Event("input"));
+  });
+
+  /* ---------------- (b) playlists on home ---------------- */
+  const initialOrder = AGATA_PLAYLISTS.filter(p => p.onHome && p.status === "paskelbtas").sort((a, b) => a.homeOrder - b.homeOrder).map(p => p.id);
+  let savedOrder = [...initialOrder];
+  let order = [...initialOrder];
+  const VISIBLE_WIDE = 6;
+  const orderDirty = () => order.join() !== savedOrder.join();
+
+  function renderOrder(focusSel) {
+    $("home-rows").innerHTML = order.map((id, i) => {
+      const p = playlistById(id);
+      const fold = i === VISIBLE_WIDE ? `<tr class="fold-row" aria-hidden="true"><td colspan="4"><div class="fold-line">Toliau – tik per „Rodyti visus“</div></td></tr>` : "";
+      return `${fold}
+      <tr class="${i < VISIBLE_WIDE ? "is-first-row" : ""}">
+        <td><span class="pos" aria-label="${i + 1} vieta">${i + 1}</span></td>
+        <td>
+          <div class="cell-person">
+            <span class="cell-thumb">${A.playlistCover(p)}</span>
+            <div style="min-width:0">
+              <a class="cell-main" href="playlist-edit.html?id=${p.id}">${A.esc(p.title)}</a>
+              <span class="cell-sub">${p.curated ? "Kuruotas" : "AGATA grojaraštis"}</span>
+            </div>
+          </div>
+        </td>
+        <td class="num">${count(p)}</td>
+        <td class="col-actions">
+          <span class="move-btns">
+            <button class="btn-icon btn-sm" type="button" data-up="${i}" ${i === 0 ? "disabled" : ""} aria-label="Perkelti aukštyn: ${A.esc(p.title)}">${A.icon("up")}</button>
+            <button class="btn-icon btn-sm" type="button" data-down="${i}" ${i === order.length - 1 ? "disabled" : ""} aria-label="Perkelti žemyn: ${A.esc(p.title)}">${A.icon("down")}</button>
+            <button class="btn-icon btn-sm is-danger" type="button" data-remove="${i}" aria-label="Nerodyti pradiniame puslapyje: ${A.esc(p.title)}">${A.icon("x")}</button>
+          </span>
+        </td>
+      </tr>`;
+    }).join("");
+    $("home-empty").hidden = order.length > 0;
+
+    const candidates = AGATA_PLAYLISTS.filter(p => p.status === "paskelbtas" && !order.includes(p.id));
+    $("add-sel").innerHTML = candidates.length
+      ? candidates.map(p => `<option value="${p.id}">${A.esc(p.title)}</option>`).join("")
+      : `<option value="">Visi paskelbti grojaraščiai jau rodomi</option>`;
+    $("add-sel").disabled = !candidates.length;
+    $("add-btn").disabled = !candidates.length;
+
+    const d = orderDirty();
+    $("order-dirty").hidden = !d;
+    $("order-save").disabled = !d;
+    $("order-reset").disabled = !d;
+
+    if (focusSel) {
+      const f = document.querySelector(focusSel);
+      if (f && !f.disabled) f.focus();
+      else if (f) { const alt = f.parentElement.querySelector("button:not([disabled])"); alt && alt.focus(); }
+    }
+  }
+
+  $("home-rows").addEventListener("click", e => {
+    const up = e.target.closest("[data-up]"), down = e.target.closest("[data-down]"), rm = e.target.closest("[data-remove]");
+    const live = $("order-live");
+    if (up) { const i = +up.dataset.up; [order[i - 1], order[i]] = [order[i], order[i - 1]]; renderOrder(`[data-up="${i - 1}"]`); live.textContent = `Perkelta į ${i} vietą`; }
+    if (down) { const i = +down.dataset.down; [order[i + 1], order[i]] = [order[i], order[i + 1]]; renderOrder(`[data-down="${i + 1}"]`); live.textContent = `Perkelta į ${i + 2} vietą`; }
+    if (rm) {
+      const i = +rm.dataset.remove; const p = playlistById(order[i]);
+      order.splice(i, 1);
+      renderOrder(order.length ? `[data-remove="${Math.min(i, order.length - 1)}"]` : null);
+      if (!order.length) $("add-sel").focus();
+      live.textContent = `„${p.title}“ nebus rodomas pradiniame puslapyje`;
+    }
+  });
+
+  $("add-btn").addEventListener("click", () => {
+    const id = $("add-sel").value; if (!id) return;
+    order.push(id);
+    renderOrder();
+    $("order-live").textContent = `Pridėta į ${order.length} vietą: ${playlistById(id).title}`;
+    $("add-sel").focus();
+  });
+
+  $("order-reset").addEventListener("click", () => { order = [...savedOrder]; renderOrder(); });
+
+  $("order-save").addEventListener("click", () => {
+    const removed = savedOrder.filter(id => !order.includes(id)).map(id => `„${playlistById(id).title}“`);
+    const commit = () => {
+      const names = ids => ids.slice(0, 3).map(id => playlistById(id).title).join(", ") + (ids.length > 3 ? ", …" : "");
+      AUDIT.unshift({ time: stampNow(), admin: ADMIN.name, action: "Pakeitė pradinio puslapio tvarką", object: "pradinis", target: "AGATA grojaraščiai", targetHref: "homepage.html", from: names(savedOrder), to: names(order), reason: null });
+      AGATA_PLAYLISTS.forEach(p => { const i = order.indexOf(p.id); p.onHome = i >= 0; p.homeOrder = i >= 0 ? i + 1 : null; });
+      savedOrder = [...order];
+      renderOrder(); A.toast("Pradinio puslapio tvarka išsaugota", { audit: true, href: "audit.html?object=pradinis" });
+    };
+    if (removed.length) {
+      A.confirmAction({
+        title: "Išsaugoti tvarką?",
+        body: `<p>Pradiniame puslapyje nebebus rodoma: ${removed.join(", ")}. Grojaraščiai lieka paskelbti ir randami paieškoje.</p>`,
+        confirmLabel: "Išsaugoti",
+        onConfirm: commit,
+      });
+    } else commit();
+  });
+
+  /* ---------------- automatic blocks ---------------- */
+  $("auto-list").innerHTML = [
+    ["Naujausi singlai", "Pagal išleidimo datą – rodomi tik jau išleisti.", "Automatinis"],
+    ["Naujausi albumai", "Pagal išleidimo datą – rodomi tik jau išleisti.", "Automatinis"],
+    ["Populiariausios dainos ir albumai", `Savaitės TOP pagal perklausas, ilgesnes nei ${SETTINGS.topThreshold.value} s (keičiama nustatymuose).`, "Automatinis"],
+    ["Mano grojaraščiai, neseniai klausyta", "Asmeniniai – rodomi tik prisijungusiam naudotojui.", "Asmeninis"],
+  ].map(([t, d, b]) => `<li><div><strong>${t}</strong><span>${d}</span></div><span class="badge badge-muted">${b}</span></li>`).join("");
+
+  window.addEventListener("beforeunload", e => { if (visitorBar.dirty() || registeredBar.dirty() || orderDirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+  renderOrder();
+</script>
+</body>
+</html>

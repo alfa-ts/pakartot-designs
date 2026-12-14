@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlikėjo statistika — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body data-page="stats">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head" id="head"></header>
+
+    <div id="body">
+      <div class="stack">
+        <section class="panel period-panel" aria-label="Laikotarpis" id="period"></section>
+
+        <section aria-labelledby="tiles-title">
+          <h2 class="sr-only" id="tiles-title">Pagrindiniai skaičiai</h2>
+          <div class="tiles" id="tiles"></div>
+        </section>
+
+        <div class="cols cols-main-side">
+          <div class="stack">
+            <section class="panel" id="chart"></section>
+
+            <section class="panel flush" aria-labelledby="albums-title">
+              <div class="panel-head"><div><h2 id="albums-title">Albumai</h2><p class="panel-sub" id="albums-sub"></p></div></div>
+              <div class="table-wrap">
+                <table class="data-table" id="albums-table">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="col-name" data-sort="name">Albumas</th>
+                      <th scope="col" class="num" data-sort="tracks" data-sort-first="desc">Kūriniai</th>
+                      <th scope="col" class="num" data-sort="listens" data-sort-first="desc">Perklausos</th>
+                      <th scope="col" class="num" data-sort="listeners" data-sort-first="desc">Klausytojai</th>
+                      <th scope="col" class="num" data-sort="hours" data-sort-first="desc">Trukmė, val.</th>
+                      <th scope="col" class="num" data-sort="downloads" data-sort-first="desc">PRO parsis.</th>
+                    </tr>
+                  </thead>
+                  <tbody id="albums"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel flush" aria-labelledby="tracks-title">
+              <div class="panel-head"><div><h2 id="tracks-title">Kūriniai</h2><p class="panel-sub" id="tracks-sub"></p></div></div>
+              <div class="table-wrap">
+                <table class="data-table" id="tracks-table">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="col-name" data-sort="name">Kūrinys</th>
+                      <th scope="col" class="num" data-sort="listens" data-sort-first="desc">Perklausos</th>
+                      <th scope="col" class="num" data-sort="listeners" data-sort-first="desc">Klausytojai</th>
+                      <th scope="col" class="num" data-sort="hours" data-sort-first="desc">Trukmė, val.</th>
+                      <th scope="col" class="num" data-sort="frac" data-sort-first="desc"><span title="Kiek kūrinio vidutiniškai išklausoma per įskaitytą perklausą">Vid. išklausyta</span></th>
+                      <th scope="col" class="num" data-sort="downloads" data-sort-first="desc">PRO parsis.</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tracks"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div class="stack">
+            <aside class="panel" id="counted" aria-labelledby="cnt-title"></aside>
+            <aside class="panel" id="playlists" aria-label="AGATA grojaraščiuose"></aside>
+          </div>
+        </div>
+
+        <div class="proto-note">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+          <div><b>2 etapas, prototipas.</b> Peržiūra be eksporto: suvestinė pagal atlikėją su albumais ir kūriniais. Skaičiai iliustraciniai, bet suderinti tarpusavyje: atlikėjo suma = albumų suma = kūrinių suma. Duomenys renkami nuo paleidimo (2026-09-01); seno Pakartot.lt istorija neperkeliama. <span class="req-tag">AD-19b</span></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script src="assets/stats-data.js"></script>
+<script src="assets/stats-view.js"></script>
+<script>
+  const A = Admin, S = StatsData, V = StatsView;
+  const ar = S.artist(A.param("id") || "vytautas-kernagis");
+  let p = V.period();
+
+  if (!ar) {
+    document.getElementById("head").innerHTML = `<div><div class="crumbs"><a href="stats.html">Klausymų statistika</a></div><h1>Atlikėjas nerastas</h1></div>`;
+    document.getElementById("body").innerHTML = `<div class="panel"><div class="empty">${A.icon("search")}<strong>Tokio atlikėjo kataloge nėra</strong><span>Galbūt jis pašalintas iš mano.agata.lt. <a class="link" href="stats.html">Ieškoti kito</a></span></div></div>`;
+    throw new Error("artist not found");
+  }
+
+  document.title = `${ar.name} – atlikėjo statistika — Pakartot.lt administravimas`;
+  const albums = ar.albumIds.map(S.album);
+  const tracks = ar.trackIds.map(S.track);
+  const producers = [...new Set(albums.map(a => a.producer))];
+
+  function renderHead() {
+    document.getElementById("head").innerHTML = `
+      <div>
+        <div class="crumbs"><a href="${V.withPeriod("stats.html", p)}">Klausymų statistika</a><span aria-hidden="true">/</span><span>Atlikėjas</span></div>
+        <h1>${A.esc(ar.name)}</h1>
+        <div class="ent-meta">
+          <span>${A.plural(albums.length, ["albumas", "albumai", "albumų"])} · ${A.plural(tracks.length, ["kūrinys", "kūriniai", "kūrinių"])}</span>
+          <span>Fonogramos ${producers.length > 1 ? "gamintojai" : "gamintojas"}: ${producers.map(A.esc).join(", ")}</span>
+          <span>mano.agata.lt ID <span class="mono">${ar.agataId}</span></span>
+        </div>
+      </div>
+      <div class="page-actions" id="export"></div>`;
+    V.exportButtons(document.getElementById("export"), ar, p);
+  }
+
+  /* ---------------- tables ---------------- */
+  const aSort = A.sortState("listens", "desc", "asort");
+  const tSort = A.sortState("listens", "desc", "tsort");
+  const GET = { name: x => x.e.name, tracks: x => x.e.trackIds ? x.e.trackIds.length : 0, listens: x => x.t.listens, listeners: x => x.t.listeners, hours: x => x.t.hours, downloads: x => x.t.downloads, sec: x => x.e.sec, frac: x => x.e.frac };
+
+  function renderAlbums() {
+    const rows = albums.map(e => ({ e, t: S.totals(e, p.from, p.to) }));
+    const max = Math.max(...rows.map(r => r.t.listens));
+    document.getElementById("albums-sub").textContent = albums.length > 1 ? "Juosta – dalis atlikėjo perklausų" : "Visos atlikėjo perklausos – iš šio albumo";
+    document.getElementById("albums").innerHTML = A.sortList(rows, aSort, GET).map(({ e, t }) => `
+      <tr>
+        <td><div class="cell-person"><span class="cell-thumb">${e.cover ? `<img src="${e.cover}" alt="" width="40" height="40">` : A.playlistCover({ title: e.name })}</span>
+          <div><a class="cell-main" href="${V.withPeriod(`stats-album.html?id=${e.id}`, p)}">${A.esc(e.name)}</a><span class="cell-sub">${e.year} · ${A.esc(e.producer)}</span></div></div></td>
+        <td class="num">${e.trackIds.length}</td>
+        <td class="num"><span class="share-cell">${V.num(t.listens)}${V.shareBar(t.listens, max)}</span></td>
+        <td class="num">${V.num(t.listeners)}</td>
+        <td class="num">${V.hours(t.hours)}</td>
+        <td class="num">${t.downloads}</td>
+      </tr>`).join("");
+  }
+
+  function renderTracks() {
+    const rows = tracks.map(e => ({ e, t: S.totals(e, p.from, p.to) }));
+    const max = Math.max(...rows.map(r => r.t.listens));
+    document.getElementById("tracks-sub").textContent = `Visi atlikėjo kūriniai Pakartot.lt kataloge · ${p.label}`;
+    document.getElementById("tracks").innerHTML = A.sortList(rows, tSort, GET).map(({ e, t }) => `
+      <tr>
+        <td><a class="cell-main" href="${V.withPeriod(`stats-track.html?id=${e.id}`, p)}">${A.esc(e.title)}</a>
+          ${e.explicit ? '<span class="badge badge-18">18+</span>' : ""}${e.removed ? ' <span class="badge badge-muted" title="Teisių turėtojas mano.agata.lt išjungė klausymą nuo ' + e.removed + '. Klausytis ir parsisiųsti gali tik Klausytojas PRO.">Klausymas išjungtas</span>' : ""}
+          <span class="cell-sub">${A.esc(e.album)} · ${e.dur}</span></td>
+        <td class="num"><span class="share-cell">${V.num(t.listens)}${V.shareBar(t.listens, max)}</span></td>
+        <td class="num">${V.num(t.listeners)}</td>
+        <td class="num">${V.hours(t.hours)}</td>
+        <td class="num">${Math.round(e.frac * 100)} %</td>
+        <td class="num">${t.downloads}</td>
+      </tr>`).join("");
+  }
+
+  A.sortable(document.getElementById("albums-table"), aSort, () => { A.setParams({ asort: aSort.key === "listens" && aSort.dir === "desc" ? "" : A.sortParam(aSort) }); renderAlbums(); });
+  A.sortable(document.getElementById("tracks-table"), tSort, () => { A.setParams({ tsort: tSort.key === "listens" && tSort.dir === "desc" ? "" : A.sortParam(tSort) }); renderTracks(); });
+
+  function render() {
+    renderHead();
+    V.periodBar(document.getElementById("period"), p, np => { p = np; render(); });
+    V.tiles(document.getElementById("tiles"), ar, p);
+    V.chart(document.getElementById("chart"), ar, p);
+    renderAlbums();
+    renderTracks();
+    V.counted(document.getElementById("counted"), ar, p);
+    V.playlists(document.getElementById("playlists"), ar);
+  }
+  render();
+</script>
+</body>
+</html>
