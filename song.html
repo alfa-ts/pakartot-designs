@@ -39,7 +39,6 @@
 <script>
   const ICON = {
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13a1 1 0 0 0 1.52.85l10.5-6.5a1 1 0 0 0 0-1.7l-10.5-6.5A1 1 0 0 0 7 5.5Z"/></svg>',
-    add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h10M4 18h6"/><path d="M18 14v6M15 17h6"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>',
     dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>',
   };
@@ -52,6 +51,8 @@
   const $ = (id) => document.getElementById(id);
   document.title = `${T.title} — ${AL.artist} — Pakartot.lt`;
 
+  /* right-clicking the header opens the same song menu as a track row (app.js) */
+  Object.assign($("song-head").dataset, { track: T.title, artist: AL.artist, cover: AL.cover || "", dur: T.dur || "", album: AL.id });
   $("song-head").innerHTML = `
     <div class="cover am-album-cover">${coverHtml(AL, `„${AL.title}“ viršelis`)}</div>
     <div class="am-album-info">
@@ -63,9 +64,8 @@
       </div>
       <div class="am-album-actions">
         <button class="btn btn-white js-play-context" data-track="${T.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}">${ICON.play} Groti</button>
-        <button class="am-icon-btn" data-open-modal="modal-add-playlist" data-track="${T.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}" data-dur="${T.dur || ""}" data-album="${AL.id}" aria-label="Pridėti į grojaraštį" title="Pridėti į grojaraštį">${ICON.add}</button>
-        <button class="am-icon-btn" data-share="album" data-id="${AL.id}" data-title="${AL.artist} – ${T.title}" aria-label="Dalintis" title="Dalintis">${ICON.share}</button>
         <button class="am-icon-btn btn-download js-download-track" data-track="${T.title}" aria-label="Atsisiųsti originaliu formatu (tik kompiuteryje)" title="Atsisiųsti originaliu formatu">${ICON.dl}</button>
+        <button class="am-icon-btn js-more" aria-haspopup="menu" aria-expanded="false" aria-label="Daugiau veiksmų" title="Daugiau"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       </div>
     </div>`;
 
@@ -81,14 +81,15 @@
   $("song-album-title").textContent = `Iš „${AL.title}“`;
   $("song-album-link").href = `album.html?id=${AL.id}`;
   $("song-tracks").innerHTML = tracks.map((t, i) => `
-    <div class="track-row${i === idx ? " is-current" : ""}" data-track="${t.title}" data-artist="${AL.artist}">
+    <div class="track-row${i === idx ? " is-current" : ""}" data-track="${t.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}" data-dur="${t.dur || ""}" data-album="${AL.id}">
       <span class="track-index" aria-hidden="true">${i + 1}</span>
       <button class="track-play-inline js-play-context" data-track="${t.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}" aria-label="Groti: ${t.title} – ${AL.artist}">${ICON.play}</button>
       <a class="track-main-btn" href="${songUrl(AL.id, t.title)}"${i === idx ? ' aria-current="page"' : ""}>
         <span class="track-info"><span class="track-title">${t.title}</span></span>
       </a>
       <span class="track-actions">
-        <button class="btn-icon btn-sm" data-open-modal="modal-add-playlist" data-track="${t.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}" data-dur="${t.dur || ""}" data-album="${AL.id}" aria-label="Pridėti „${t.title}“ į grojaraštį">${ICON.add}</button>
+        <button class="btn-icon btn-sm btn-download js-download-track" data-track="${t.title}" aria-label="Atsisiųsti „${t.title}“ originaliu formatu (tik kompiuteryje)">${ICON.dl}</button>
+        <button class="btn-icon btn-sm js-song-more" aria-haspopup="menu" aria-expanded="false" aria-label="Daugiau: „${t.title}“" title="Daugiau"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
         <span class="track-duration">${t.dur || ""}</span>
       </span>
     </div>`).join("");

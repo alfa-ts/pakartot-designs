@@ -38,7 +38,6 @@
     add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h10M4 18h6"/><path d="M18 14v6M15 17h6"/></svg>',
     dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>',
-    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="12" height="12" rx="2"/><path d="M9.5 20h9a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H18"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -73,17 +72,17 @@
             ${USER ? "" : (Followed.has(PL.id)
               ? `<button class="btn btn-secondary is-following js-follow" data-gate="save" data-playlist="${PL.id}" aria-pressed="true">${ICON.check} Stebite</button>`
               : `<button class="btn btn-secondary js-follow" data-gate="save" data-playlist="${PL.id}" aria-pressed="false">${ICON.plus} Stebėti</button>`)}
-            ${USER ? "" : `<button class="am-icon-btn js-copy-playlist" data-gate="save" data-playlist="${PL.id}" aria-label="Kopijuoti į mano grojaraščius" title="Kopijuoti į mano grojaraščius">${ICON.copy}</button>`}
-            <button class="am-icon-btn" data-share="playlist" data-title="${PL.title}" aria-label="Dalintis" title="Dalintis">${ICON.share}</button>
-            ${USER ? `<button class="btn btn-secondary" data-open-modal="modal-add-tracks" data-playlist="${USER.id}">${ICON.add} Pridėti įrašų</button>` : ""}
-            <button class="am-icon-btn btn-download js-download-track" data-track="${PL.title}" data-count="${tracks.length}" aria-label="Atsisiųsti visą grojaraštį originaliu formatu" title="Atsisiųsti visą grojaraštį">${ICON.dl}</button>
-            ${tracks.length ? `<button class="am-icon-btn js-more" data-title="${PL.title}"${USER ? ` data-playlist="${USER.id}"` : ""} aria-haspopup="menu" aria-expanded="false" aria-label="Daugiau veiksmų" title="Daugiau"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>` : ""}
-            ${USER ? `<button class="am-icon-btn" data-open-modal="modal-delete-playlist" data-playlist="${USER.id}" aria-label="Ištrinti grojaraštį" title="Ištrinti grojaraštį">${ICON.trash}</button>` : ""}
+            <button class="am-icon-btn desk-only" data-share="playlist" data-title="${PL.title}" aria-label="Dalintis" title="Dalintis">${ICON.share}</button>
+            ${USER ? `<button class="btn btn-secondary desk-only" data-open-modal="modal-add-tracks" data-playlist="${USER.id}">${ICON.add} Pridėti įrašų</button>` : ""}
+            <button class="am-icon-btn desk-only btn-download js-download-track" data-track="${PL.title}" data-count="${tracks.length}" aria-label="Atsisiųsti visą grojaraštį originaliu formatu" title="Atsisiųsti visą grojaraštį">${ICON.dl}</button>
+            ${tracks.length ? `<button class="am-icon-btn desk-only js-select"${USER ? ` data-playlist="${USER.id}"` : ""} aria-label="Pažymėti kelis kūrinius" title="Pažymėti kelis kūrinius"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><path d="m4.5 7 1 1 2-2"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><path d="M13 7h8M13 17h8"/></svg></button>` : ""}
+            ${USER ? `<button class="am-icon-btn desk-only" data-open-modal="modal-delete-playlist" data-playlist="${USER.id}" aria-label="Ištrinti grojaraštį" title="Ištrinti grojaraštį">${ICON.trash}</button>` : ""}
+            <button class="am-icon-btn mob-only js-more" aria-haspopup="menu" aria-expanded="false" aria-label="Daugiau veiksmų" title="Daugiau"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
           </div>
         </div>
       </div>
       <div class="track-list am-tracks">${tracks.map((t, i) => `
-        <div class="track-row" data-track="${t.title}" data-artist="${t.artist}" data-cover="${t.cover || ""}" data-dur="${t.dur || ""}" data-album="${t.album || ""}" data-index="${i}">
+        <div class="track-row" data-track="${t.title}" data-artist="${t.artist}" data-cover="${t.cover || ""}" data-dur="${t.dur || ""}" data-album="${t.album || ""}" data-index="${i}"${USER ? ` data-playlist="${USER.id}"` : ""}>
           <span class="track-index" aria-hidden="true">${i + 1}</span>
           <button class="track-play-inline js-play-context" data-track="${t.title}" data-artist="${t.artist}" data-cover="${t.cover || ""}" aria-label="Groti: ${t.title} – ${t.artist}">${ICON.play}</button>
           ${(() => {
@@ -97,10 +96,8 @@
           })()}
           <span class="track-actions">
             ${(() => { const ar = findArtistByName(t.artist); return ar ? `<a class="track-artist-link" href="artist.html?id=${ar.id}">${ar.name} ›</a>` : ""; })()}
-            ${USER
-              ? `<button class="btn-icon btn-sm js-remove-track" data-playlist="${USER.id}" data-index="${i}" aria-label="Pašalinti „${t.title}“ iš grojaraščio" title="Pašalinti">${ICON.trash}</button>`
-              : `<button class="btn-icon btn-sm" data-open-modal="modal-add-playlist" data-track="${t.title}" data-artist="${t.artist}" data-cover="${t.cover || ""}" aria-label="Pridėti „${t.title}“ į grojaraštį">${ICON.add}</button>`}
             <button class="btn-icon btn-sm btn-download js-download-track" data-track="${t.title}" aria-label="Atsisiųsti „${t.title}“ originaliu formatu (tik kompiuteryje)">${ICON.dl}</button>
+            <button class="btn-icon btn-sm js-song-more" aria-haspopup="menu" aria-expanded="false" aria-label="Daugiau: „${t.title}“" title="Daugiau"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
             <span class="track-duration">${t.dur || ""}</span>
           </span>
         </div>`).join("")}</div>

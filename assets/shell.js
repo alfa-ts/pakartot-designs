@@ -168,8 +168,8 @@ function libraryItems() {
     </a>`;
 
   const PARTS = {
-    /* Spotify-style chrome: one top bar (home + search in the middle, account on
-       the right) and a "Mano biblioteka" sidebar. Both are shown to every role:
+    /* Spotify-style chrome: one top bar (search centred over the content panel,
+       account on the right) and a "Mano biblioteka" sidebar. Both are shown to every role:
        visitors browse the whole catalogue, only listening/saving/downloading asks
        them to sign in (see openGate in app.js). */
     topbar: `
@@ -178,7 +178,6 @@ function libraryItems() {
         ${brandLink}
       </div>
       <div class="topbar-center">
-        <a class="topbar-home" data-nav-page="home" href="home.html" aria-label="Pradžia" title="Pradžia">${ICONS.home}</a>
         <form class="topbar-search" action="search.html" role="search">
           <a class="topbar-search-icon" href="search.html" aria-label="Naršyti kategorijas" title="Naršyti kategorijas">${ICONS.search}</a>
           <input id="search-input" name="q" type="search" autocomplete="off" placeholder="Ką norite išgirsti?" aria-label="Ieškoti atlikėjų, albumų, grojaraščių ir dainų">

@@ -443,18 +443,6 @@ function initModals() {
     }
   });
 
-  /* same toast for "Kopijuoti į mano grojaraščius" (playlist.html); it has its
-     own copy icon so it doesn't read as "add to playlist" */
-  document.querySelectorAll(".js-copy-playlist").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const src = CATALOG.playlists.find((p) => p.id === btn.dataset.playlist);
-      if (!src) return;
-      const pl = UserPlaylists.create(src.title);
-      UserPlaylists.add(pl.id, src.tracks.map((t) => ({ title: t.title, artist: t.artist, cover: src.cover, dur: "" })));
-      showToast(`„${src.title}“ nukopijuotas į jūsų biblioteką`);
-    });
-  });
-
   /* PRO-only download, per track and per album (SV-28) — desktop only: under
      767px CSS removes every .btn-download and shows .download-note instead
      (MO-4), so a click here only ever fires where downloading is meant to work */
@@ -1580,11 +1568,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ------------------------- "⋯" menu + multi-select ------------------------- */
 
-/* Album and playlist pages: the "⋯" button opens a small menu (select tracks,
-   download all for PRO). Select mode puts a checkbox on every row and a bar
-   at the bottom: add the picked tracks to playlists, download them (PRO), or
+/* Album, playlist and song pages. Desktop shows the header actions as buttons
+   (plus "select several" on lists); a song's add-to-playlist and share live in
+   its "⋯" menu. On mobile every header action (.desk-only) moves into "⋯"; the
+   menu proxies those buttons, so their own handlers and gates run. Each track
+   row has its own "⋯"; right-clicking a row or the song header opens the same
+   song menu at the pointer. On phones the menu is a bottom sheet (Spotify-like)
+   headed by the cover and title. Select mode puts a checkbox on every row and a
+   bar at the bottom: add the picked tracks to playlists, download them (PRO), or
    remove them from your own playlist. Rows carry their own track data
    (data-track/-artist/-cover/-dur/-album/-index), so this works on any list. */
+const MENU_ICON = {
+  add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h10M4 18h6"/><path d="M18 14v6M15 17h6"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>',
+  remove: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
+};
+const isPhone = () => matchMedia("(max-width: 767px)").matches;
+
 const TrackSelect = {
   list: null,      // the .am-tracks being selected in
   playlist: null,  // own playlist id, when removing is allowed
@@ -1598,8 +1598,15 @@ const TrackSelect = {
     document.addEventListener("click", (e) => {
       const more = e.target.closest(".js-more");
       if (more) { e.stopPropagation(); return this.toggleMenu(more); }
-      const item = e.target.closest("[data-more]");
-      if (item) return this.onMenu(item);
+      const songMore = e.target.closest(".js-song-more");
+      if (songMore && !this.list) {
+        e.stopPropagation();
+        if (document.querySelector(".more-menu")?._opener === songMore) return this.closeMenu();
+        const d = songMore.closest("[data-track]").dataset;
+        return this.openMenu(this.songItems(d), songMore, null, this.songHead(d));
+      }
+      const sel = e.target.closest(".js-select");
+      if (sel) return this.start(document.querySelector(".am-tracks"), sel.dataset.playlist || null);
       if (!e.target.closest(".more-menu")) this.closeMenu();
 
       /* select mode: a click anywhere on a row toggles it, links and play buttons don't fire */
@@ -1611,6 +1618,12 @@ const TrackSelect = {
         return this.update();
       }
     }, true);
+    document.addEventListener("contextmenu", (e) => {
+      const song = e.target.closest(".track-row[data-track], .am-album-head[data-track]");
+      if (!song || this.list) return;
+      e.preventDefault();
+      this.openMenu(this.songItems(song.dataset), song, { x: e.pageX, y: e.pageY }, this.songHead(song.dataset));
+    });
     document.addEventListener("change", (e) => { if (e.target.classList.contains("track-check")) this.update(); });
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -1621,41 +1634,96 @@ const TrackSelect = {
     document.addEventListener("playlists:change", () => { if (this.list && !document.body.contains(this.list.querySelector(".track-check"))) this.stop(); });
   },
 
+  /* icon = SVG markup or an <svg> node */
+  item(label, attrs = {}, onClick, icon) {
+    const b = document.createElement("button");
+    b.setAttribute("role", "menuitem");
+    if (icon) b.append(typeof icon === "string" ? document.createRange().createContextualFragment(icon) : icon);
+    const text = document.createElement("span");
+    text.textContent = label;
+    b.append(text);
+    Object.assign(b.dataset, attrs);
+    b.addEventListener("click", () => { this.closeMenu(); if (onClick) onClick(); });
+    return b;
+  },
+  /* one song's menu (row "⋯", song header "⋯" or right-click): add, share and,
+     in your own playlist, remove; download stays a visible button on desktop */
+  songItems(d) {
+    const items = [
+      this.item("Pridėti į grojaraštį", { openModal: "modal-add-playlist", track: d.track, artist: d.artist || "", cover: d.cover || "", dur: d.dur || "", album: d.album || "" }, null, MENU_ICON.add),
+      this.item("Dalintis", { share: "album", id: d.album || "", title: `${d.artist} – ${d.track}` }, null, MENU_ICON.share),
+    ];
+    if (d.playlist) {
+      const rm = this.item("Pašalinti iš grojaraščio", { playlist: d.playlist, index: d.index }, null, MENU_ICON.remove);
+      rm.classList.add("js-remove-track");
+      items.push(rm);
+    }
+    return items;
+  },
+  songHead(d) { return { title: d.track, sub: d.artist, cover: d.cover }; },
+  /* header "⋯": the song's own menu on the song page, plus on phones every desktop-only header action */
   toggleMenu(btn) {
     if (document.querySelector(".more-menu")) return this.closeMenu();
-    const pro = getRole() === "pro";
+    const head = btn.closest(".am-album-head");
+    const items = isPhone() ? [...head.querySelectorAll(".am-album-actions .desk-only")].map((src) => {
+      const b = this.item(src.getAttribute("aria-label") || src.textContent.trim(), {}, () => src.click(), src.querySelector("svg")?.cloneNode(true));
+      if (src.classList.contains("btn-download")) b.classList.add("btn-download"); // same PRO/desktop-only CSS
+      return b;
+    }) : [];
+    if (head.dataset.track) items.unshift(...this.songItems(head.dataset));
+    this.openMenu(items, btn, null, {
+      title: head.querySelector(".am-album-title")?.textContent,
+      sub: head.querySelector(".am-album-artist")?.textContent,
+      cover: head.querySelector(".am-album-cover img")?.getAttribute("src"),
+    });
+  },
+  /* at = page coordinates of a right-click; otherwise the menu drops below the
+     opener. On phones it is a bottom sheet over a backdrop, headed by `head`. */
+  openMenu(items, opener, at, head) {
+    this.closeMenu();
+    const sheet = isPhone();
     const menu = document.createElement("div");
     menu.className = "more-menu";
     menu.setAttribute("role", "menu");
-    menu.innerHTML = [
-      `<button role="menuitem" data-more="select">Pažymėti kūrinius</button>`,
-      btn.dataset.playlist ? `<button role="menuitem" data-more="select-remove">Pašalinti kelis kūrinius</button>` : "",
-      pro ? `<button role="menuitem" data-more="download-all" class="btn-download">Atsisiųsti viską</button>` : "",
-    ].join("");
-    menu._opener = btn;
+    if (head && head.title) menu.setAttribute("aria-label", head.title);
+    if (sheet && head && head.title) {
+      const h = document.createElement("div");
+      h.className = "more-menu-head";
+      h.innerHTML = head.cover ? `<img alt="" src="">` : `<span class="more-menu-initial" aria-hidden="true"></span>`;
+      if (head.cover) h.firstChild.src = head.cover; else h.firstChild.textContent = head.title.slice(0, 1).toUpperCase();
+      const t = document.createElement("div");
+      t.innerHTML = "<strong></strong><span></span>";
+      t.firstChild.textContent = head.title;
+      t.lastChild.textContent = head.sub || "";
+      h.append(t);
+      menu.append(h);
+    }
+    menu.append(...items);
+    menu._opener = opener;
+    if (sheet) {
+      const backdrop = document.createElement("div");
+      backdrop.className = "more-menu-backdrop";
+      document.body.appendChild(backdrop);
+      menu._backdrop = backdrop;
+    }
     document.body.appendChild(menu);
-    const r = btn.getBoundingClientRect();
-    menu.style.top = `${r.bottom + window.scrollY + 6}px`;
-    menu.style.left = `${Math.min(r.left + window.scrollX, window.innerWidth - menu.offsetWidth - 12)}px`;
-    btn.setAttribute("aria-expanded", "true");
-    menu.querySelector("button").focus();
+    if (!sheet) {
+      const r = opener.getBoundingClientRect();
+      const x = at ? at.x : r.left + window.scrollX;
+      const y = at ? at.y : r.bottom + window.scrollY + 6;
+      menu.style.left = `${Math.max(12, Math.min(x, window.scrollX + window.innerWidth - menu.offsetWidth - 12))}px`;
+      menu.style.top = `${Math.min(y, window.scrollY + window.innerHeight - menu.offsetHeight - 12)}px`;
+    }
+    if (opener.hasAttribute("aria-expanded")) opener.setAttribute("aria-expanded", "true");
+    menu.querySelector("button")?.focus();
   },
   closeMenu(refocus) {
     const menu = document.querySelector(".more-menu");
     if (!menu) return;
-    menu._opener.setAttribute("aria-expanded", "false");
+    if (menu._opener.hasAttribute("aria-expanded")) menu._opener.setAttribute("aria-expanded", "false");
     if (refocus) menu._opener.focus();
+    menu._backdrop?.remove();
     menu.remove();
-  },
-  onMenu(item) {
-    const opener = document.querySelector(".more-menu")._opener;
-    this.closeMenu();
-    const list = document.querySelector(".am-tracks");
-    if (item.dataset.more === "download-all") {
-      const n = list ? list.querySelectorAll(".track-row").length : 0;
-      return showToast(`Atsisiunčiama „${opener.dataset.title}“: ${ltCount(n)} originaliu formatu (ZIP)…`);
-    }
-    this.start(list, opener.dataset.playlist || null);
   },
 
   start(list, playlist) {

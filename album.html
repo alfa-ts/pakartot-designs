@@ -116,10 +116,11 @@
       <div class="am-album-meta">${[AL.type, AL.year, tracks.length ? count(tracks.length) : ""].filter(Boolean).join(" · ")}</div>
       <div class="am-album-actions">
         <button class="btn btn-white js-play-context" data-track="${tracks[0] ? tracks[0].title : AL.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}">${ICON_PLAY} Groti</button>
-        <button class="am-icon-btn" aria-label="Pridėti į grojaraštį" title="Pridėti į grojaraštį" data-open-modal="modal-add-playlist" data-album="${AL.id}">${ICON_ADD}</button>
-        <button class="am-icon-btn" aria-label="Dalintis" title="Dalintis" data-share="album" data-id="${AL.id}" data-title="${AL.artist} – ${AL.title}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg></button>
-        <button class="am-icon-btn btn-download js-download-track" data-track="${AL.title}" aria-label="Atsisiųsti originaliu formatu (tik kompiuteryje)" title="Atsisiųsti originaliu formatu">${ICON_DL}</button>
-        ${tracks.length ? `<button class="am-icon-btn js-more" data-title="${AL.title}" aria-haspopup="menu" aria-expanded="false" aria-label="Daugiau veiksmų" title="Daugiau"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>` : ""}
+        <button class="am-icon-btn desk-only" aria-label="Pridėti į grojaraštį" title="Pridėti į grojaraštį" data-open-modal="modal-add-playlist" data-album="${AL.id}">${ICON_ADD}</button>
+        <button class="am-icon-btn desk-only" aria-label="Dalintis" title="Dalintis" data-share="album" data-id="${AL.id}" data-title="${AL.artist} – ${AL.title}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg></button>
+        <button class="am-icon-btn desk-only btn-download js-download-track" data-track="${AL.title}" aria-label="Atsisiųsti originaliu formatu (tik kompiuteryje)" title="Atsisiųsti originaliu formatu">${ICON_DL}</button>
+        ${tracks.length ? `<button class="am-icon-btn desk-only js-select" aria-label="Pažymėti kelis kūrinius" title="Pažymėti kelis kūrinius"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><path d="m4.5 7 1 1 2-2"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><path d="M13 7h8M13 17h8"/></svg></button>` : ""}
+        <button class="am-icon-btn mob-only js-more" aria-haspopup="menu" aria-expanded="false" aria-label="Daugiau veiksmų" title="Daugiau"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       </div>
       <p class="download-note">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
@@ -137,8 +138,8 @@
         </span>
       </a>
       <span class="track-actions">
-        <button class="btn-icon btn-sm" aria-label="Pridėti „${t.title}“ į grojaraštį" data-open-modal="modal-add-playlist" data-track="${t.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}" data-dur="${t.dur || ""}" data-album="${AL.id}">${ICON_ADD}</button>
         <button class="btn-icon btn-sm btn-download js-download-track" data-track="${t.title}" aria-label="Atsisiųsti „${t.title}“ originaliu formatu (tik kompiuteryje)">${ICON_DL}</button>
+        <button class="btn-icon btn-sm js-song-more" aria-haspopup="menu" aria-expanded="false" aria-label="Daugiau: „${t.title}“" title="Daugiau"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
         <span class="track-duration">${t.dur || ""}</span>
       </span>
     </div>`).join("") : `<p class="section-note">Šio leidinio kūrinių sąrašo prototipe nėra.</p>`;

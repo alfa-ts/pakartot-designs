@@ -119,9 +119,6 @@
         <span class="am-song-title">${t.title}</span>
         <span class="am-song-sub">${[t.release.title, t.release.year].filter(Boolean).join(" · ")}</span>
       </a>
-      <a class="am-song-more" href="album.html?id=${t.release.id}" aria-label="Atidaryti „${t.release.title}“" title="Atidaryti leidinį">
-        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
-      </a>
     </div>`).join("") || `<p class="section-note">Dainų kataloge kol kas nėra.</p>`;
 
   const card = (r) => `
