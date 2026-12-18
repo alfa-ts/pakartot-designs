@@ -6,7 +6,7 @@
 <title>Daina — Pakartot.lt</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=52">
+<link rel="stylesheet" href="assets/styles.css?v=53">
 </head>
 <body data-page="song">
 <a class="skip-link" href="#main">Pereiti prie turinio</a>
@@ -17,6 +17,7 @@
     <!-- filled from CATALOG.albums by the script below (song.html?album=…&t=…) -->
     <div class="am-album-head" id="song-head"></div>
     <section class="section" id="song-people"></section>
+    <section class="section" id="song-credits"></section>
     <section class="section" id="song-more-tracks">
       <h2 class="am-h2"><a class="am-h2-link" id="song-album-link" href="#"><span id="song-album-title"></span> <span aria-hidden="true">›</span></a></h2>
       <div class="track-list am-tracks" id="song-tracks"></div>
@@ -33,9 +34,9 @@
   <div data-shell="tabbar"></div>
   <div data-shell="paywall"></div>
 </div>
-<script src="assets/pakartot-data.js?v=52"></script>
-<script src="assets/shell.js?v=52"></script>
-<script src="assets/app.js?v=52"></script>
+<script src="assets/pakartot-data.js?v=53"></script>
+<script src="assets/shell.js?v=53"></script>
+<script src="assets/app.js?v=53"></script>
 <script>
   const ICON = {
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13a1 1 0 0 0 1.52.85l10.5-6.5a1 1 0 0 0 0-1.7l-10.5-6.5A1 1 0 0 0 7 5.5Z"/></svg>',
@@ -76,6 +77,21 @@
     <h2 class="am-h2">Atlikėjai</h2>
     <div class="am-info-people">${chip(AR, AR.meta.split(" ·")[0])}${people.map((p) => chip(p, p.meta)).join("")}</div>` : "";
   if (!AR) $("song-people").remove();
+
+  /* 2026-12-17: authors per song, as mano.agata.lt holds them (music, lyrics,
+     arrangement). The prototype has no such data yet, so the band's members
+     stand in; the section is left out when a song has no credits. */
+  const credits = T.credits || (people.length ? {
+    "Muzikos autorius": [people[0]],
+    "Žodžių autorius": [people[1] || people[0]],
+    "Aranžuotojas": people.slice(2, 3),
+  } : null);
+  const rows = credits ? Object.entries(credits).filter(([, ps]) => ps.length) : [];
+  $("song-credits").innerHTML = rows.length ? `
+    <h2 class="am-h2">Autoriai</h2>
+    <div class="am-info-people">${rows.map(([role, ps]) => ps.map((p) => chip(p, role)).join("")).join("")}</div>
+    ${T.lyrics ? `<button type="button" class="btn btn-secondary btn-sm" style="margin-top:12px" data-open-modal="modal-lyrics">Dainos žodžiai</button>` : ""}` : "";
+  if (!rows.length) $("song-credits").remove();
 
   /* the rest of the release, current song highlighted */
   $("song-album-title").textContent = `Iš „${AL.title}“`;

@@ -255,7 +255,7 @@
     document.getElementById("failed-callout").innerHTML = failed.length ? `
       <div class="callout callout-danger">${A.icon("alert")}<div>
         <strong>${A.plural(failed.length, ["automatinis nurašymas nepavyko", "automatiniai nurašymai nepavyko", "automatinių nurašymų nepavyko"])}.</strong>
-        Sistema bandys dar kartą po 3 d. ir išsiųs naudotojui laišką. Jei nepavyks – prenumerata baigsis.
+        Sistema bandys dar kartą po 3 d. (vieną kartą) ir kaskart išsiunčia naudotojui laišką. Jei nepavyks – daugiau nebebandoma, prenumerata baigsis.
         <div class="callout-actions"><button class="btn btn-secondary btn-sm" type="button" id="show-failed">Rodyti nepavykusius</button></div>
       </div></div>` : "";
     const b = document.getElementById("show-failed");

@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Muzika — Pakartot.lt administravimas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .src { display: inline-flex; align-items: center; gap: 6px; }
+  .perm { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .perm .badge { white-space: nowrap; }
+  .track-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .track-cell img, .track-cell .ph { width: 40px; height: 40px; border-radius: 6px; flex: none; object-fit: cover; background: var(--surface-2, rgba(255,255,255,.08)); display: grid; place-items: center; color: var(--muted-2); }
+  .track-cell .ph svg { width: 18px; height: 18px; }
+  .perm-grid .toggle-row { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .perm-grid .toggle-row:last-child { border-bottom: 0; }
+  .agata-line { font-size: var(--text-xs); color: var(--muted-2); }
+  .file-pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .dropzone { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 16px; text-align: center; border: 1.5px dashed var(--border-strong); border-radius: var(--radius, 10px); cursor: pointer; color: var(--fg-dim); }
+  .dropzone svg { width: 22px; height: 22px; color: var(--muted); }
+  .dropzone:hover, .dropzone.is-over { border-color: var(--accent); background: var(--accent-tint); }
+  .field:has(#up-files:focus-visible) .dropzone { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .up-list { max-height: 300px; overflow-y: auto; margin-bottom: 14px; }
+  .up-list .input { height: 34px; }
+  .up-list .file-name { display: block; font-size: var(--text-xs); color: var(--muted-2); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 340px; }
+  .up-list .is-existing td { color: var(--muted); }
+  .btn-quiet.is-danger:hover { color: var(--danger-fg); }
+  .btn-quiet svg { width: 15px; height: 15px; }
+</style>
+</head>
+<body data-page="music">
+<a class="skip-link" href="#main">Pereiti prie turinio</a>
+<div class="admin-shell">
+  <div data-shell="sidebar"></div>
+
+  <main class="admin-main" id="main" tabindex="-1">
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Turinys</div>
+        <h1>Muzika</h1>
+        <p class="lede">Katalogas ateina iš Mano AGATA ir čia neredaguojamas. Čia galite riboti, ar kūrinys rodomas, ar jo galima klausytis ir ar PRO naudotojai gali jį parsisiųsti, ir įkelti laikinų kūrinių, kurių nėra Mano AGATA (pvz., muzikiniam žaidimui).</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-primary" type="button" id="upload-btn"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9M7 13.5l5-5 5 5M4 4h16"/></svg> Įkelti muziką</button>
+      </div>
+    </header>
+
+    <section class="panel flush" aria-labelledby="list-title">
+      <div class="panel-head"><div><h2 id="list-title">Kūriniai</h2><p class="panel-sub">Paieška pagal kūrinį, atlikėją, albumą arba ID.</p></div></div>
+      <div style="padding: 0 22px">
+        <div class="toolbar">
+          <div class="input-group">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" id="q" type="search" placeholder="Kūrinys, atlikėjas, albumas, AGATA ar PKT ID" aria-label="Ieškoti kūrinio" autocomplete="off" data-search-shortcut>
+          </div>
+        </div>
+        <div class="chips" role="group" aria-label="Filtruoti" id="chips" style="margin-bottom:14px"></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" aria-describedby="result-count">
+          <thead><tr>
+            <th scope="col">Kūrinys</th>
+            <th scope="col">Albumas / singlas</th>
+            <th scope="col">Šaltinis</th>
+            <th scope="col">Apribojimai</th>
+            <th scope="col" class="col-actions"><span class="sr-only">Veiksmai</span></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden><strong>Kūrinių nerasta</strong><span>Pakeiskite paiešką arba filtrą.</span></div>
+      </div>
+      <div class="table-foot"><span id="result-count" aria-live="polite"></span></div>
+    </section>
+
+    <div class="proto-note">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
+      <div><b>Prototipas.</b> Nauja skiltis pagal 2026-12-17 susitikimą. Trys administratoriaus nustatymai – rodyti, klausytis, parsisiųsti – papildo Mano AGATA varnelę, bet jos nekeičia ir metaduomenų neredaguoja. Nustatymai dažniausiai keičiami visam albumui; kūrinys grojaraštyje elgiasi pagal savo albumo nustatymus ir lieka grojaraštyje pažymėtas. Įkėlimas: visas albumas iš karto (keli failai, tempiant arba pasirenkant), pavadinimai siūlomi iš failų vardų, tvarką galima keisti; arba papildyti anksčiau čia įkeltą albumą. Vienas kūrinys – singlas. MP3 sukuriamas iš karto, originalas (WAV) nesaugomas, į Mano AGATA nesinchronizuojama; ištrinti galima kūrinį arba visą albumą. Kitaip elgiasi kaip įprasti kūriniai (paieška, grojaraščiai, statistika). <b>Atvira:</b> ar PRO naudotojas gali klausytis užrakinto kūrinio; kas svarbiau, kai albumo ir kūrinio nustatymai skiriasi; ar paslėpto kūrinio perklausos įskaitomos. Kiekis nedidelis – AGATA išbandys su vienu pavyzdžiu. <span class="req-tag">AD-02</span> <span class="req-tag">AD-17</span></div>
+    </div>
+  </main>
+</div>
+
+<!-- permissions of one track or one album -->
+<div class="modal-overlay" id="modal-perm" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="perm-title">
+    <div class="modal-head">
+      <div><p class="modal-title" id="perm-title">Apribojimai</p><span class="cell-sub" id="perm-sub"></span></div>
+      <button class="btn-icon btn-sm" type="button" data-close-modal aria-label="Uždaryti"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <form class="modal-body" id="perm-form" novalidate>
+      <div class="segmented" role="radiogroup" aria-label="Kam taikyti" id="scope-group">
+        <label><input type="radio" name="scope" value="albumas" checked><span id="scope-album-l">Visam albumui</span></label>
+        <label><input type="radio" name="scope" value="kurinys"><span>Tik šiam kūriniui</span></label>
+      </div>
+      <div class="perm-grid">
+        <div class="toggle-row"><div><strong id="p-show-l">Rodyti svetainėje</strong><p class="muted" id="p-show-d">Išjungus kūrinio niekas neras paieškoje ir nematys albume.</p></div>
+          <label class="switch"><input type="checkbox" role="switch" id="p-show" aria-labelledby="p-show-l" aria-describedby="p-show-d"></label></div>
+        <div class="toggle-row"><div><strong id="p-play-l">Leisti klausytis</strong><p class="muted" id="p-play-d">Išjungus kūrinys matomas, bet „groti“ mygtukas pilkas. Grojaraščiuose kūrinys lieka, tik negroja.</p></div>
+          <label class="switch"><input type="checkbox" role="switch" id="p-play" aria-labelledby="p-play-l" aria-describedby="p-play-d"></label></div>
+        <div class="toggle-row"><div><strong id="p-dl-l">Leisti PRO naudotojams parsisiųsti</strong><p class="muted" id="p-dl-d">Radijo stotys ir leidėjai. Galima palikti, net kai klausytis negalima.</p></div>
+          <label class="switch"><input type="checkbox" role="switch" id="p-dl" aria-labelledby="p-dl-l" aria-describedby="p-dl-d"></label></div>
+      </div>
+      <div class="callout" id="perm-agata" hidden></div>
+      <div class="field">
+        <label for="perm-reason">Priežastis<span class="req" aria-hidden="true">*</span></label>
+        <textarea class="textarea" id="perm-reason" rows="2" placeholder="Pvz., leidėjo prašymas el. paštu 2026-12-17" aria-describedby="perm-reason-hint"></textarea>
+        <span class="field-hint" id="perm-reason-hint">Įrašoma į audito žurnalą.</span>
+        <span class="field-error" id="perm-reason-err" hidden>Nurodykite priežastį.</span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close-modal>Grįžti</button>
+        <button class="btn btn-primary" type="submit">Išsaugoti</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- upload: a new album / single, or more tracks for an album uploaded earlier -->
+<div class="modal-overlay" id="modal-upload" aria-hidden="true">
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="up-title">
+    <div class="modal-head">
+      <p class="modal-title" id="up-title">Įkelti muziką</p>
+      <button class="btn-icon btn-sm" type="button" data-close-modal aria-label="Uždaryti"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <form class="modal-body" id="up-form" novalidate>
+      <div class="callout callout-warn"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><div>Tik laikinai muzikai, kurios nėra ir nebus Mano AGATA (pvz., muzikinis žaidimas renginyje). Nauji leidiniai keliami per Mano AGATA; jei neįsikėlė – Mano AGATA spauskite „sinchronizuoti“ dar kartą.</div></div>
+
+      <fieldset class="field" id="up-where">
+        <legend class="field-label">Kur įkelti?</legend>
+        <div class="segmented" role="radiogroup" aria-label="Kur įkelti">
+          <label><input type="radio" name="up-where" value="new" checked><span>Naujas albumas ar singlas</span></label>
+          <label><input type="radio" name="up-where" value="existing" id="up-where-existing"><span>Papildyti įkeltą albumą</span></label>
+        </div>
+      </fieldset>
+
+      <div id="up-existing" hidden>
+        <div class="field">
+          <label for="up-album-sel">Albumas</label>
+          <select class="select" id="up-album-sel" aria-describedby="up-album-sel-hint"></select>
+          <span class="field-hint" id="up-album-sel-hint">Tik albumai, įkelti čia. Mano AGATA albumų papildyti negalima.</span>
+        </div>
+        <div class="kv" id="up-album-kv"></div>
+      </div>
+
+      <div id="up-new">
+        <div class="field-row">
+          <div class="field"><label for="up-album">Albumo pavadinimas<span class="req" aria-hidden="true">*</span></label><input class="input" id="up-album" maxlength="200" aria-describedby="up-album-hint"><span class="field-hint" id="up-album-hint">Vienas kūrinys – rodomas kaip singlas.</span><span class="field-error" id="up-album-err" hidden>Įveskite pavadinimą.</span></div>
+          <div class="field"><label for="up-artist">Atlikėjas<span class="req" aria-hidden="true">*</span></label><input class="input" id="up-artist" maxlength="200"><span class="field-error" id="up-artist-err" hidden>Įveskite atlikėją.</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="up-year">Metai</label><input class="input tabular" type="number" id="up-year" min="1900" max="2100" style="max-width:120px"></div>
+          <div class="field"><label for="up-cover">Viršelis</label><input class="input" type="file" id="up-cover" accept="image/jpeg,image/png" aria-describedby="up-cover-hint"><span class="field-hint" id="up-cover-hint">Neprivaloma. JPG ar PNG, kvadratinis.</span></div>
+        </div>
+        <div class="field">
+          <label for="up-purpose">Paskirtis<span class="req" aria-hidden="true">*</span></label>
+          <input class="input" id="up-purpose" maxlength="200" placeholder="Pvz., muzikinis žaidimas renginyje, 12-10–12-31" aria-describedby="up-purpose-hint">
+          <span class="field-hint" id="up-purpose-hint">Matoma sąraše ir audito žurnale – kad būtų aišku, kada albumą galima ištrinti.</span>
+          <span class="field-error" id="up-purpose-err" hidden>Nurodykite, kam įkeliate.</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" id="up-files-l">Garso failai<span class="req" aria-hidden="true">*</span></span>
+        <label class="dropzone" id="up-drop" for="up-files">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9M7 13.5l5-5 5 5M4 4h16"/></svg>
+          <span><strong>Pasirinkite failus</strong> arba nutempkite juos čia – galima kelis iš karto</span>
+          <span class="field-hint">WAV, FLAC arba MP3. Iš kiekvieno sukuriamas 320 kbps MP3, originalas nesaugomas. Trukmė nustatoma iš failo.</span>
+        </label>
+        <input class="sr-only" type="file" id="up-files" accept=".wav,.flac,.mp3,audio/wav,audio/flac,audio/mpeg" multiple aria-labelledby="up-files-l" aria-describedby="up-files-err">
+        <span class="field-error" id="up-files-err" hidden>Pridėkite bent vieną garso failą.</span>
+      </div>
+
+      <div class="up-list" id="up-list-wrap" hidden>
+        <table class="data-table">
+          <thead><tr><th scope="col" class="num">Nr.</th><th scope="col">Kūrinio pavadinimas</th><th scope="col">Trukmė</th><th scope="col" class="col-actions"><span class="sr-only">Tvarka ir šalinimas</span></th></tr></thead>
+          <tbody id="up-list"></tbody>
+        </table>
+        <span class="field-error" id="up-titles-err" hidden>Kiekvienam kūriniui įveskite pavadinimą.</span>
+      </div>
+
+      <div class="modal-actions">
+        <span class="modal-actions-note" id="up-summary" aria-live="polite"></span>
+        <button class="btn btn-ghost" type="button" data-close-modal>Grįžti</button>
+        <button class="btn btn-primary" type="submit" id="up-submit">Įkelti</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- delete one uploaded track or its whole album -->
+<div class="modal-overlay" id="modal-del" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="del-title">
+    <div class="modal-head">
+      <p class="modal-title" id="del-title">Ištrinti įkeltą muziką?</p>
+      <button class="btn-icon btn-sm" type="button" data-close-modal aria-label="Uždaryti"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <form class="modal-body" id="del-form" novalidate>
+      <fieldset class="field" id="del-scope-wrap">
+        <legend class="field-label">Ką ištrinti?</legend>
+        <label class="check"><input type="radio" name="del-scope" value="album" checked><span id="del-album-l"></span></label>
+        <label class="check"><input type="radio" name="del-scope" value="track"><span id="del-track-l"></span></label>
+      </fieldset>
+      <p id="del-body"></p>
+      <div class="field">
+        <label for="del-reason">Priežastis<span class="req" aria-hidden="true">*</span></label>
+        <textarea class="textarea" id="del-reason" rows="2" placeholder="Pvz., žaidimas baigėsi" aria-describedby="del-reason-hint"></textarea>
+        <span class="field-hint" id="del-reason-hint">Įrašoma į audito žurnalą.</span>
+        <span class="field-error" id="del-reason-err" hidden>Nurodykite priežastį.</span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close-modal>Grįžti</button>
+        <button class="btn btn-danger" type="submit" id="del-submit">Ištrinti</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="assets/admin-data.js"></script>
+<script src="assets/admin-shell.js"></script>
+<script>
+(() => {
+  const A = Admin;
+  const $ = id => document.getElementById(id);
+  const FILTERS = { "": "Visi", locked: "Užrakinti", hidden: "Paslėpti", agata: "Klausymas išjungtas Mano AGATA", uploaded: "Įkelti čia" };
+  let filter = A.param("filter") || "";
+  let editing = null;
+  $("q").value = A.param("q") || "";
+
+  const fold = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const allow = (t, k) => !(t.lock && t.lock[k] === false);
+  const isLocked = t => !!t.lock && Object.values(t.lock).some(v => v === false);
+  const albumTracks = t => CATALOG_TRACKS.filter(x => x.album === t.album && x.artist === t.artist && x.source === t.source);
+  const test = {
+    "": () => true,
+    locked: isLocked,
+    hidden: t => !allow(t, "show"),
+    agata: t => !!t.restricted,
+    uploaded: t => t.source === "pakartot",
+  };
+
+  function permBadges(t) {
+    const b = [];
+    if (t.restricted) b.push(`<span class="badge badge-muted" title="Teisių turėtojas išjungė klausymą Mano AGATA">Mano AGATA: klausyti negalima</span>`);
+    if (!allow(t, "show")) b.push(`<span class="badge badge-danger">Paslėptas</span>`);
+    if (!allow(t, "play")) b.push(`<span class="badge badge-warn">Klausyti negalima</span>`);
+    if (!allow(t, "download") || t.source === "pakartot") b.push(`<span class="badge badge-muted">Parsisiųsti negalima</span>`);
+    const by = t.lock && isLocked(t) ? `<span class="cell-sub">${t.lockScope === "albumas" ? "Visam albumui" : "Tik kūriniui"} · ${A.esc(t.lockBy)}, ${A.date(t.lockAt)}</span>` : "";
+    return b.length ? `<span class="perm">${b.join("")}</span>${by}` : `<span class="muted">—</span>`;
+  }
+  function cover(t) {
+    return t.cover ? `<img src="${t.cover}" alt="">` : `<span class="ph">${A.icon("music")}</span>`;
+  }
+  function render() {
+    const term = fold($("q").value.trim());
+    const list = CATALOG_TRACKS.filter(t => test[filter](t) && (!term || fold(`${t.title} ${t.artist} ${t.album} ${t.agataId || ""} ${t.pkId}`).includes(term)));
+    $("chips").innerHTML = Object.keys(FILTERS).map(k => `<button type="button" class="chip" data-f="${k}" aria-pressed="${filter === k}">${FILTERS[k]} <span class="chip-count">${CATALOG_TRACKS.filter(test[k]).length}</span></button>`).join("");
+    $("rows").innerHTML = list.map(t => `
+      <tr>
+        <td><div class="track-cell">${cover(t)}<div style="min-width:0"><span class="cell-main">${A.esc(t.title)}</span><span class="cell-sub">${A.esc(t.artist)} · ${t.dur}</span></div></div></td>
+        <td>${A.esc(t.album)}<span class="cell-sub">${A.esc(t.release)}${t.year ? ` · ${t.year}` : ""}</span></td>
+        <td>${t.source === "pakartot"
+          ? `<span class="badge badge-info">Įkelta čia</span><span class="cell-sub">${A.esc(t.uploadedBy)}, ${A.date(t.uploadedAt)}</span><span class="cell-sub">${A.esc(t.purpose)}</span>`
+          : `<span class="src">Mano AGATA</span><span class="agata-line mono">AGATA ${A.esc(t.agataId)} · PKT ${A.esc(t.pkId)}</span>`}</td>
+        <td>${permBadges(t)}</td>
+        <td class="col-actions nowrap">
+          <button class="btn btn-quiet btn-sm" type="button" data-perm="${t.id}">${A.icon("lock")} Apribojimai</button>
+          ${t.source === "pakartot" ? `<button class="btn btn-quiet btn-sm" type="button" data-addto="${t.uploadAlbum}" aria-label="Papildyti albumą ${A.esc(t.album)}">${A.icon("upload")} Papildyti</button>` : ""}
+          ${t.source === "pakartot" ? `<button class="btn btn-quiet btn-sm is-danger" type="button" data-del="${t.id}" aria-label="Ištrinti ${A.esc(t.title)}">${A.icon("trash")} Ištrinti</button>` : ""}
+        </td>
+      </tr>`).join("");
+    $("empty").hidden = list.length > 0;
+    $("result-count").textContent = `Rodoma ${list.length} iš ${CATALOG_TRACKS.length} kūrinių`;
+    A.setParams({ q: $("q").value.trim(), filter });
+  }
+  $("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { filter = b.dataset.f; render(); } });
+  $("q").addEventListener("input", render);
+
+  /* ---------- permissions ---------- */
+  function openPerm(t) {
+    editing = t;
+    const album = albumTracks(t);
+    $("perm-title").textContent = t.title;
+    $("perm-sub").textContent = `${t.artist} · ${t.album}`;
+    $("scope-album-l").textContent = `Visam albumui (${A.plural(album.length, ["kūrinys", "kūriniai", "kūrinių"])})`;
+    document.querySelector(`input[name="scope"][value="${album.length > 1 || t.lockScope === "albumas" ? "albumas" : "kurinys"}"]`).checked = true;
+    $("p-show").checked = allow(t, "show"); $("p-play").checked = allow(t, "play");
+    const up = t.source === "pakartot";
+    $("p-dl").checked = up ? false : allow(t, "download"); $("p-dl").disabled = up;
+    $("p-dl-d").textContent = up ? "Įkeltas kūrinys neturi originalo (WAV) – PRO naudotojai jo parsisiųsti negali." : "Radijo stotys ir leidėjai. Galima palikti, net kai klausytis negalima.";
+    $("perm-agata").hidden = !t.restricted;
+    $("perm-agata").innerHTML = t.restricted ? `${A.icon("lock")}<div>Teisių turėtojas Mano AGATA išjungė šio kūrinio klausymą. Tai keičiama tik Mano AGATA – čia galite tik papildomai apriboti.</div>` : "";
+    $("perm-reason").value = ""; $("perm-reason").removeAttribute("aria-invalid"); $("perm-reason-err").hidden = true;
+    A.openModal("modal-perm");
+  }
+  $("perm-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const reason = $("perm-reason").value.trim();
+    if (!reason) { $("perm-reason").setAttribute("aria-invalid", "true"); $("perm-reason-err").hidden = false; $("perm-reason").focus(); return; }
+    const scope = document.querySelector('input[name="scope"]:checked').value;
+    const lock = { show: $("p-show").checked, play: $("p-play").checked, download: $("p-dl").checked };
+    const targets = scope === "albumas" ? albumTracks(editing) : [editing];
+    const label = l => [!l.show && "nerodyti", !l.play && "neklausyti", !l.download && "neparsisiųsti"].filter(Boolean).join(", ") || "be apribojimų";
+    const before = label({ show: allow(editing, "show"), play: allow(editing, "play"), download: allow(editing, "download") });
+    targets.forEach(t => {
+      const l = { ...lock }; if (t.source === "pakartot") l.download = false;
+      const any = !l.show || !l.play || (!l.download && t.source !== "pakartot");
+      if (any) Object.assign(t, { lock: l, lockBy: ADMIN.name, lockAt: TODAY, lockReason: reason, lockScope: scope });
+      else ["lock", "lockBy", "lockAt", "lockReason", "lockScope"].forEach(k => delete t[k]);
+    });
+    AUDIT.unshift({ time: A.nowStamp(), admin: ADMIN.name, action: scope === "albumas" ? "Pakeitė albumo apribojimus" : "Pakeitė kūrinio apribojimus", object: "muzika",
+      target: scope === "albumas" ? `${editing.artist} – ${editing.album}` : `${editing.artist} – ${editing.title}`, targetHref: `music.html?q=${encodeURIComponent(editing.title)}`,
+      from: before, to: label(lock), reason });
+    A.closeModal("modal-perm"); render();
+    A.toast(scope === "albumas" ? `Albumo apribojimai išsaugoti (${A.plural(targets.length, ["kūrinys", "kūriniai", "kūrinių"])})` : "Kūrinio apribojimai išsaugoti", { audit: true, href: "audit.html?object=muzika" });
+  });
+
+  /* ---------- uploaded albums (source "pakartot", grouped by uploadAlbum) ---------- */
+  const uploadedAlbums = () => {
+    const m = new Map();
+    CATALOG_TRACKS.filter(t => t.source === "pakartot").forEach(t => { if (!m.has(t.uploadAlbum)) m.set(t.uploadAlbum, []); m.get(t.uploadAlbum).push(t); });
+    return [...m.entries()].map(([id, ts]) => ({ id, tracks: ts.sort((a, b) => a.no - b.no), first: ts[0] }));
+  };
+  const albumOf = t => uploadedAlbums().find(a => a.id === t.uploadAlbum);
+  const tracksWord = n => A.plural(n, ["kūrinys", "kūriniai", "kūrinių"]);
+
+  /* ---------- delete: one track, or the whole album (the usual case: the game is over) ---------- */
+  let deleting = null;
+  function delScope() { return document.querySelector('input[name="del-scope"]:checked').value; }
+  function delPreview() {
+    const t = deleting, al = albumOf(t);
+    const targets = delScope() === "album" ? al.tracks : [t];
+    const lists = AGATA_PLAYLISTS.filter(p => (p.tracks || []).some(id => targets.some(x => x.id === id)));
+    $("del-body").innerHTML = `${targets.length === 1 ? `<strong>${A.esc(t.title)}</strong> bus ištrintas` : `Visi ${targets.length} albumo „${A.esc(t.album)}“ kūriniai bus ištrinti`} kartu su MP3 failais. Atkurti nebus galima.${lists.length ? ` Kūriniai bus išimti iš ${A.plural(lists.length, ["grojaraščio", "grojaraščių", "grojaraščių"])}: ${lists.map(p => A.esc(p.title)).join(", ")}.` : ""} Klausymų statistika lieka.`;
+    $("del-submit").textContent = targets.length === 1 ? "Ištrinti kūrinį" : `Ištrinti albumą (${tracksWord(targets.length)})`;
+  }
+  function del(t) {
+    deleting = t;
+    const al = albumOf(t);
+    $("del-scope-wrap").hidden = al.tracks.length === 1;
+    $("del-album-l").textContent = `Visą albumą „${t.album}“ (${tracksWord(al.tracks.length)})`;
+    $("del-track-l").textContent = `Tik kūrinį „${t.title}“`;
+    document.querySelector(`input[name="del-scope"][value="${al.tracks.length === 1 ? "track" : "album"}"]`).checked = true;
+    $("del-reason").value = ""; $("del-reason").removeAttribute("aria-invalid"); $("del-reason-err").hidden = true;
+    delPreview();
+    A.openModal("modal-del");
+  }
+  document.querySelectorAll('input[name="del-scope"]').forEach(r => r.addEventListener("change", delPreview));
+  $("del-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const reason = $("del-reason").value.trim();
+    if (!reason) { $("del-reason").setAttribute("aria-invalid", "true"); $("del-reason-err").hidden = false; $("del-reason").focus(); return; }
+    const t = deleting, whole = delScope() === "album" && albumOf(t).tracks.length > 1;
+    const targets = whole ? albumOf(t).tracks : [t];
+    const ids = new Set(targets.map(x => x.id));
+    targets.forEach(x => CATALOG_TRACKS.splice(CATALOG_TRACKS.indexOf(x), 1));
+    AGATA_PLAYLISTS.forEach(p => { if (p.tracks) p.tracks = p.tracks.filter(id => !ids.has(id)); });
+    AUDIT.unshift({ time: A.nowStamp(), admin: ADMIN.name, action: whole ? "Ištrynė įkeltą albumą" : "Ištrynė įkeltą kūrinį", object: "muzika",
+      target: whole ? `${t.artist} – ${t.album} (${tracksWord(targets.length)})` : `${t.artist} – ${t.title}`, targetHref: "music.html?filter=uploaded", from: "Įkelta", to: "Ištrinta", reason });
+    A.closeModal("modal-del"); render();
+    A.toast(whole ? "Albumas ištrintas" : "Kūrinys ištrintas", { audit: true, href: "audit.html?object=muzika" });
+  });
+
+  $("rows").addEventListener("click", e => {
+    const p = e.target.closest("[data-perm]"); if (p) { openPerm(trackById(p.dataset.perm)); return; }
+    const ad = e.target.closest("[data-addto]"); if (ad) { openUpload(ad.dataset.addto); return; }
+    const d = e.target.closest("[data-del]"); if (d) del(trackById(d.dataset.del));
+  });
+
+  /* ---------- upload: several files at once, into a new or an earlier uploaded album ---------- */
+  let upFiles = [];          /* [{ file, title, dur }] in album order */
+  const where = () => document.querySelector('input[name="up-where"]:checked').value;
+  const fmtDur = s => Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : null;
+  /* "03 - Artist - Song_name.wav" -> "Song name": drop the number and the extension */
+  const titleFromFile = name => name.replace(/\.[^.]+$/, "").replace(/^\s*\d{1,3}[\s._-]+/, "").replace(/_/g, " ").trim();
+  const isAudio = f => /\.(wav|flac|mp3)$/i.test(f.name) || /^audio\//.test(f.type);
+
+  function addFiles(list) {
+    const files = [...list].filter(isAudio);
+    const skipped = list.length - files.length;
+    files.sort((a, b) => a.name.localeCompare(b.name, "lt", { numeric: true }));
+    files.forEach(file => {
+      const item = { file, title: titleFromFile(file.name), dur: null };
+      upFiles.push(item);
+      /* real length from the file's metadata, where the browser can decode it */
+      const audio = new Audio(); audio.preload = "metadata";
+      audio.addEventListener("loadedmetadata", () => { item.dur = fmtDur(audio.duration) || "—"; renderUpList(); URL.revokeObjectURL(audio.src); });
+      audio.addEventListener("error", () => { item.dur = "—"; renderUpList(); URL.revokeObjectURL(audio.src); });   /* e.g. FLAC in Safari: the server reads it */
+      audio.src = URL.createObjectURL(file);
+    });
+    if (skipped) A.toast(`Praleista ${A.plural(skipped, ["failas", "failai", "failų"])}: ne garso failai`);
+    $("up-files-err").hidden = upFiles.length > 0;
+    renderUpList();
+  }
+
+  function renderUpList() {
+    const al = where() === "existing" ? uploadedAlbums().find(a => a.id === $("up-album-sel").value) : null;
+    const start = al ? al.tracks.length : 0;
+    const existing = al ? al.tracks.map(t => `<tr class="is-existing"><td class="num">${t.no}</td><td>${A.esc(t.title)}<span class="file-name">jau įkeltas</span></td><td class="tabular">${t.dur}</td><td></td></tr>`).join("") : "";
+    $("up-list").innerHTML = existing + upFiles.map((f, i) => `
+      <tr>
+        <td class="num">${start + i + 1}</td>
+        <td><input class="input" data-title="${i}" value="${A.esc(f.title)}" maxlength="200" aria-label="Kūrinio ${start + i + 1} pavadinimas" ${f.title.trim() ? "" : 'aria-invalid="true"'}><span class="file-name">${A.esc(f.file.name)}</span></td>
+        <td class="tabular nowrap">${f.dur || "…"}</td>
+        <td class="col-actions nowrap">
+          <button class="btn-icon btn-sm" type="button" data-mv="${i}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Perkelti aukštyn: ${A.esc(f.title)}">${A.icon("up")}</button>
+          <button class="btn-icon btn-sm" type="button" data-mv="${i}" data-d="1" ${i === upFiles.length - 1 ? "disabled" : ""} aria-label="Perkelti žemyn: ${A.esc(f.title)}">${A.icon("down")}</button>
+          <button class="btn-icon btn-sm is-danger" type="button" data-rm="${i}" aria-label="Pašalinti: ${A.esc(f.title)}">${A.icon("x")}</button>
+        </td>
+      </tr>`).join("");
+    $("up-list-wrap").hidden = !upFiles.length;
+    const n = upFiles.length;
+    $("up-submit").textContent = n > 1 ? `Įkelti ${tracksWord(n)}` : "Įkelti";
+    $("up-summary").textContent = !n ? "" : al
+      ? `Bus papildytas „${al.first.album}“: ${start} + ${n}`
+      : (n === 1 ? "Vienas kūrinys – bus rodomas kaip singlas" : `Naujas albumas, ${tracksWord(n)}`);
+  }
+
+  function renderWhere() {
+    const albums = uploadedAlbums();
+    $("up-where-existing").disabled = !albums.length;
+    const ex = where() === "existing";
+    $("up-new").hidden = ex; $("up-existing").hidden = !ex;
+    if (ex) {
+      const al = albums.find(a => a.id === $("up-album-sel").value) || albums[0];
+      $("up-album-kv").innerHTML = `
+        <div class="kv-row"><span class="kv-label">Atlikėjas</span><span class="kv-value">${A.esc(al.first.artist)}</span></div>
+        <div class="kv-row"><span class="kv-label">Paskirtis</span><span class="kv-value">${A.esc(al.first.purpose)}</span></div>
+        <div class="kv-row"><span class="kv-label">Įkėlė</span><span class="kv-value">${A.esc(al.first.uploadedBy)}, ${A.date(al.first.uploadedAt)}</span></div>`;
+    }
+    renderUpList();
+  }
+
+  $("upload-btn").addEventListener("click", () => openUpload());
+  function openUpload(albumId) {
+    $("up-form").reset(); upFiles = [];
+    $("up-year").value = TODAY.slice(0, 4);
+    const albums = uploadedAlbums();
+    $("up-album-sel").innerHTML = albums.map(a => `<option value="${a.id}">${A.esc(a.first.album)} – ${A.esc(a.first.artist)} (${tracksWord(a.tracks.length)})</option>`).join("");
+    if (albumId) { $("up-album-sel").value = albumId; document.querySelector('input[name="up-where"][value="existing"]').checked = true; }
+    ["up-album", "up-artist", "up-purpose", "up-files"].forEach(id => { $(id).removeAttribute("aria-invalid"); $(id + "-err").hidden = true; });
+    $("up-titles-err").hidden = true;
+    renderWhere();
+    A.openModal("modal-upload");
+  }
+  document.querySelectorAll('input[name="up-where"]').forEach(r => r.addEventListener("change", renderWhere));
+  $("up-album-sel").addEventListener("change", renderWhere);
+  $("up-files").addEventListener("change", () => { addFiles($("up-files").files); $("up-files").value = ""; });
+
+  const drop = $("up-drop");
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("is-over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("is-over"); }));
+  drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+
+  $("up-list").addEventListener("input", e => { const t = e.target.closest("[data-title]"); if (t) upFiles[+t.dataset.title].title = t.value; });
+  $("up-list").addEventListener("click", e => {
+    const mv = e.target.closest("[data-mv]"), rm = e.target.closest("[data-rm]");
+    if (mv) {
+      const i = +mv.dataset.mv, j = i + +mv.dataset.d;
+      [upFiles[i], upFiles[j]] = [upFiles[j], upFiles[i]];
+      renderUpList();
+      const b = $("up-list").querySelector(`[data-mv="${j}"][data-d="${mv.dataset.d}"]`);
+      (b && !b.disabled ? b : $("up-list").querySelector(`[data-title="${j}"]`)).focus();
+    }
+    if (rm) {
+      upFiles.splice(+rm.dataset.rm, 1); renderUpList();
+      const next = $("up-list").querySelector(`[data-rm="${Math.min(+rm.dataset.rm, upFiles.length - 1)}"]`);
+      (next || $("up-files")).focus();
+    }
+  });
+
+  $("up-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const ex = where() === "existing";
+    const ok = ex ? {} : { "up-album": !!$("up-album").value.trim(), "up-artist": !!$("up-artist").value.trim(), "up-purpose": !!$("up-purpose").value.trim() };
+    ok["up-files"] = upFiles.length > 0;
+    Object.entries(ok).forEach(([id, v]) => { $(id).setAttribute("aria-invalid", String(!v)); $(id + "-err").hidden = v; });
+    const titlesOk = upFiles.every(f => f.title.trim());
+    $("up-titles-err").hidden = titlesOk;
+    if (!titlesOk) renderUpList();
+    const bad = Object.keys(ok).find(id => !ok[id]);
+    if (bad) { $(bad).focus(); return; }
+    if (!titlesOk) { $("up-list").querySelector('[aria-invalid="true"]').focus(); return; }
+
+    const al = ex ? uploadedAlbums().find(a => a.id === $("up-album-sel").value) : null;
+    const base = al ? al.first : {
+      uploadAlbum: "ua" + Date.now(), artist: $("up-artist").value.trim(), album: $("up-album").value.trim(),
+      year: +$("up-year").value || null, purpose: $("up-purpose").value.trim(),
+      cover: $("up-cover").files.length ? null : null, /* the prototype does not keep the image */
+    };
+    const start = al ? al.tracks.length : 0, now = A.nowStamp();
+    const total = start + upFiles.length;
+    const added = upFiles.map((f, i) => ({
+      id: `u-t${Date.now()}-${i}`, source: "pakartot", uploadAlbum: base.uploadAlbum, no: start + i + 1, agataId: null,
+      pkId: String(92100 + CATALOG_TRACKS.length + i), release: total > 1 ? "Albumas" : "Singlas",
+      title: f.title.trim(), artist: base.artist, album: base.album, year: base.year, dur: f.dur || "—", cover: base.cover || null,
+      uploadedBy: ADMIN.name, uploadedAt: now, purpose: base.purpose,
+    }));
+    CATALOG_TRACKS.push(...added);
+    if (al) al.tracks.forEach(t => { t.release = "Albumas"; });   /* a single that grew becomes an album */
+    AUDIT.unshift({ time: now, admin: ADMIN.name, action: al ? "Papildė įkeltą albumą" : "Įkėlė muziką", object: "muzika",
+      target: `${base.artist} – ${base.album}`, targetHref: "music.html?filter=uploaded", from: al ? tracksWord(start) : null,
+      to: `${tracksWord(total)}, MP3, matoma svetainėje`, reason: base.purpose });
+    A.closeModal("modal-upload");
+    filter = "uploaded"; $("q").value = ""; render();
+    A.toast(`${added.length === 1 ? "Kūrinys įkeltas" : `Įkelta: ${tracksWord(added.length)}`} – MP3 kuriami, po kelių minučių bus galima klausytis`, { audit: true, href: "audit.html?object=muzika" });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

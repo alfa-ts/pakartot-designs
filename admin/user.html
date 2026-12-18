@@ -133,13 +133,18 @@
       <button class="btn-icon btn-sm" type="button" data-close-modal aria-label="Uždaryti"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <form class="modal-body" id="extend-form" novalidate>
-      <p class="muted">Be mokėjimo – pvz., kompensacija ar AGATA sprendimas. Kitas automatinis nurašymas nukeliamas tiek pat.</p>
-      <div class="field">
-        <span class="field-label" id="ext-len-label">Trukmė</span>
-        <div class="segmented" role="radiogroup" aria-labelledby="ext-len-label">
-          <label><input type="radio" name="ext-len" value="1"><span>1 mėn.</span></label>
-          <label><input type="radio" name="ext-len" value="6"><span>6 mėn.</span></label>
-          <label><input type="radio" name="ext-len" value="12" checked><span>12 mėn.</span></label>
+      <p class="muted">Be mokėjimo – pvz., kompensacija ar AGATA sprendimas. Jei automatinis pratęsimas įjungtas, kitas nurašymas nukeliamas į pabaigos datą.</p>
+      <div class="field-row">
+        <div class="field">
+          <label for="ext-from">Galioja nuo<span class="req" aria-hidden="true">*</span></label>
+          <input class="input" type="date" id="ext-from" aria-describedby="ext-from-hint">
+          <span class="field-hint" id="ext-from-hint">Ne ankstesnė nei šiandien.</span>
+          <span class="field-error" id="ext-from-err" hidden>Data negali būti praeityje.</span>
+        </div>
+        <div class="field">
+          <label for="ext-to">Galioja iki<span class="req" aria-hidden="true">*</span></label>
+          <input class="input" type="date" id="ext-to">
+          <span class="field-error" id="ext-to-err" hidden>Pabaiga turi būti vėlesnė už pradžią.</span>
         </div>
       </div>
       <div class="callout" id="ext-preview"></div>
@@ -315,8 +320,12 @@
   }
 
   /* ---------------- 2. was charged ---------------- */
+  /* long histories (a user of 10 years): the 3 latest, the rest on request */
+  const PAY_PREVIEW = 3;
+  let payAll = false;
   function renderPayments() {
-    const list = payments();
+    const all = payments();
+    const list = payAll ? all : all.slice(0, PAY_PREVIEW);
     const s = u.sub;
     const el = document.getElementById("pay-panel");
     const failed = s.status === "nepavyko" ? list.find(p => p.status === "nepavyko") : null;
@@ -325,7 +334,7 @@
         <div><h2 id="pay-title">Buvo nuskaičiuota?</h2><p class="panel-sub">Paysera mokėjimai. Pinigai grąžinami Paysera savitarnoje, čia tik pažymima.</p></div>
       </div>
       ${failed ? `<div class="callout callout-danger pay-callout">${A.icon("alert")}<div><strong>Automatinis nurašymas nepavyko ${A.date(failed.date)}${failed.error ? ` – ${A.esc(failed.error)}` : ""}.</strong><br>
-        Pakartotinis bandymas ${A.date(s.retry)}. Jei nepavyks, prenumerata baigsis ir naudotojas taps Registruotu – jam bus išsiųstas laiškas su nuoroda atnaujinti kortelę.</div></div>` : ""}
+        Naudotojui išsiųstas laiškas. Pakartotinis bandymas ${A.date(s.retry)} (po 3 dienų) – vienintelis. Jei nepavyks, daugiau nebebandoma: prenumerata baigsis, naudotojas taps Registruotu ir gaus laišką su nuoroda atnaujinti kortelę.</div></div>` : ""}
       ${list.length ? `
       <div class="table-wrap">
         <table class="data-table">
@@ -342,10 +351,12 @@
           </tbody>
         </table>
       </div>
+      ${all.length > PAY_PREVIEW ? `<div style="padding:10px 22px 0"><button class="btn btn-quiet btn-sm" type="button" id="pay-more" aria-expanded="${payAll}">${payAll ? "Rodyti tik naujausius" : `Rodyti visus mokėjimus (${all.length})`}</button></div>` : ""}
       <div class="table-foot"><span>Mokėjimo būdas: ${s.card ? A.esc(s.card) : "kortelė neišsaugota"}</span><span>Kortelės duomenys saugomi tik Paysera</span></div>`
       : `<div class="empty" style="padding:8px 22px 24px;align-items:flex-start;text-align:left"><span>Mokėjimų nėra – naudotojas dar nieko nepirko.</span></div>`}`;
   }
   document.getElementById("pay-panel").addEventListener("click", e => {
+    if (e.target.closest("#pay-more")) { payAll = !payAll; renderPayments(); document.getElementById("pay-more").focus(); return; }
     const b = e.target.closest("[data-refund]"); if (!b) return;
     A.refundDialog(PAYMENTS.find(p => p.id === b.dataset.refund), u, () => renderAll());
   });
@@ -423,27 +434,43 @@
     const s = u.sub;
     return (s.until && s.until > TODAY && s.status !== "pasibaigusi") ? s.until : TODAY;
   }
-  function updateExtendPreview() {
-    const m = +document.querySelector('input[name="ext-len"]:checked').value;
+  /* exact start–end dates (2026-12-17); the start defaults to today or, for an
+     active subscription, to its current end, so the periods join up */
+  const extFrom = document.getElementById("ext-from"), extTo = document.getElementById("ext-to");
+  function resetExtend() {
     const base = extendBase();
-    const to = addMonths(base, m);
-    document.getElementById("ext-preview").innerHTML = `${A.icon("calendar")}<div>${base === TODAY ? "Prenumerata galios" : `Galiojimas nukeliamas nuo <strong>${base}</strong>`} iki <strong>${to}</strong>.${u.sub.autoRenew ? ` Kitas nurašymas – ${to}.` : ""}</div>`;
+    extFrom.min = TODAY; extFrom.value = base;
+    extTo.min = TODAY; extTo.value = addMonths(base, 12);
+    ["ext-from", "ext-to", "ext-reason"].forEach(id => { document.getElementById(id).removeAttribute("aria-invalid"); document.getElementById(id + "-err").hidden = true; });
+    updateExtendPreview();
   }
-  document.querySelectorAll('input[name="ext-len"]').forEach(r => r.addEventListener("change", updateExtendPreview));
+  function updateExtendPreview() {
+    const f = extFrom.value, t = extTo.value, s = u.sub;
+    const active = s.until && s.until > TODAY && s.status !== "pasibaigusi";
+    const gap = active && f > s.until ? ` Tarp dabartinės pabaigos (${s.until}) ir ${f} prenumeratos nebus.` : "";
+    document.getElementById("ext-preview").innerHTML = `${A.icon("calendar")}<div>Prenumerata galios <strong>${f || "—"} – ${t || "—"}</strong>.${s.autoRenew && t ? ` Kitas nurašymas – ${t}.` : ""}${gap}</div>`;
+  }
+  [extFrom, extTo].forEach(i => i.addEventListener("input", updateExtendPreview));
   document.getElementById("extend-form").addEventListener("submit", e => {
     e.preventDefault();
     const r = document.getElementById("ext-reason");
-    if (!r.value.trim()) { r.setAttribute("aria-invalid", "true"); document.getElementById("ext-reason-err").hidden = false; r.focus(); return; }
-    const m = +document.querySelector('input[name="ext-len"]:checked').value;
+    const checks = [
+      ["ext-from", !!extFrom.value && extFrom.value >= TODAY],
+      ["ext-to", !!extTo.value && extTo.value > (extFrom.value || TODAY)],
+      ["ext-reason", !!r.value.trim()],
+    ];
+    checks.forEach(([id, ok]) => { document.getElementById(id).setAttribute("aria-invalid", String(!ok)); document.getElementById(id + "-err").hidden = ok; });
+    const bad = checks.find(c => !c[1]);
+    if (bad) { document.getElementById(bad[0]).focus(); return; }
     const s = u.sub;
     const from = s.until ? `iki ${s.until}` : "Nėra";
-    const to = addMonths(extendBase(), m);
+    const to = extTo.value;
     s.until = to;
     if (s.autoRenew) s.nextCharge = to;
     if (["nera", "pasibaigusi"].includes(s.status)) { s.status = "rankine"; s.source = "rankinis"; }
     if (u.role === "registruotas") u.role = "klausytojas";
-    addAudit(`Suteikė prenumeratą (${m} mėn.)`, from, `iki ${to}`, r.value.trim(), "prenumerata");
-    r.value = ""; r.removeAttribute("aria-invalid"); document.getElementById("ext-reason-err").hidden = true;
+    addAudit("Suteikė prenumeratą", from, `${extFrom.value} – ${to}`, r.value.trim(), "prenumerata");
+    r.value = "";
     renderAll();
     A.closeModal("modal-extend");
     done(`Prenumerata galioja iki ${to}`);
@@ -649,8 +676,9 @@
     renderHead(); renderAnon(); renderStatusLine();
     renderLogin(); renderPayments(); renderListen();
     renderAccount(); renderRoles(); renderPlaylists(); renderHistory(); renderDanger();
-    updateExtendPreview();
   }
+  /* reset the dates each time the dialog opens (capture runs before the shell opens it) */
+  document.addEventListener("click", e => { if (e.target.closest('[data-open-modal="modal-extend"]')) resetExtend(); }, true);
   renderAll();
 </script>
 </body>

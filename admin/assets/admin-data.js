@@ -122,7 +122,7 @@ const USERS = [
   {
     id: "u1007", name: "Gabija Petrauskaitė", email: "gabija.p@example.lt", role: "klausytojas", tone: 1,
     verified: true, registered: "2026-11-21", lastLogin: "2026-12-08 07:31", methods: ["Google"], birth: "2008-10-03",
-    sub: { status: "kuponas", source: "kuponas", until: "2027-05-21", nextCharge: null, autoRenew: false, coupon: "PKT-8QH2-TR4M" },
+    sub: { status: "kuponas", source: "kuponas", until: "2027-06-03", nextCharge: null, autoRenew: false, coupon: "8QH2-TR4M-J6WC" },
     playlists: 4, marketing: true,
   },
   {
@@ -210,6 +210,11 @@ const PAYMENTS = [
   { id: "p9018", userId: "u1013", date: "2026-06-19 09:05", amount: 4.99, status: "apmoketa", type: "pirkimas", paysera: "PSR-55110092" },
   { id: "p9017", userId: "u1001", date: "2026-03-14 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-52018840" },
   { id: "p9016", userId: "u1001", date: "2025-03-14 12:17", amount: 4.99, status: "apmoketa", type: "pirkimas", paysera: "PSR-47110223" },
+  /* older history of a long-time user (old system), to show the collapsed list */
+  { id: "p9015", userId: "u1001", date: "2024-03-14 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-39820117" },
+  { id: "p9014", userId: "u1001", date: "2023-03-17 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-31175402" },
+  { id: "p9013", userId: "u1001", date: "2023-03-14 03:00", amount: 4.99, status: "nepavyko", type: "pratesimas", paysera: "PSR-31160958", error: "Nepakanka lėšų" },
+  { id: "p9012", userId: "u1001", date: "2022-03-14 18:41", amount: 4.99, status: "apmoketa", type: "pirkimas", paysera: "PSR-24409311" },
   { id: "p9015", userId: "u1002", date: "2026-09-02 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-56620017" },
   { id: "p9014", userId: "u1008", date: "2026-01-30 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-51200981" },
   { id: "p9013", userId: "u1014", date: "2026-03-03 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-51880420" },
@@ -220,25 +225,68 @@ const PAYMENTS = [
 ];
 
 /* ----------------------------------------------------------------------------
-   Coupons (AD-09, simplified 2026-12-08): the admin creates ONE coupon at a
-   time and hands its code over. No batches. Each coupon grants a Klausytojas
-   subscription of `months`, redeemable until `validUntil`.
+   Coupons (AD-09, reworked at the meeting on 2026-12-17). The admin creates a
+   SERIES: `count` codes, each usable `uses` times (by different users).
+   - one code used by many (count 1, uses 100) – the admin may type the code;
+   - many random codes (count > 1) – always generated, never typed.
+   `days` = Klausytojas days granted (typed by hand, any number);
+   `from`–`to` = when the codes can be redeemed. Code format: 3 blocks of 4.
+   A code link (pakartot.lt/kuponas/<code>) leads to log-in / registration.
+   redemptions = [{ user, at }]; a user redeems the same code only once.
    ------------------------------------------------------------------------- */
-const COUPON_STATUS = { nepanaudotas: "Nepanaudotas", panaudotas: "Panaudotas", pasibaiges: "Pasibaigęs", atsauktas: "Panaikintas" };
+const COUPON_STATUS = { galioja: "Galioja", negalioja: "Dar negalioja", pasibaigusi: "Pasibaigusi", atsaukta: "Panaikinta" };
+const COUPON_LINK = code => `https://pakartot.lt/kuponas/${code}`;
 
-const COUPONS = [
-  { code: "PKT-R8N4-VD3H", months: 1,  validUntil: "2027-01-31", note: "LRT Opus laidos klausytojų žaidimas – 1 vieta", created: "2026-12-07 16:05", by: "Tomas Petrauskas", status: "nepanaudotas" },
-  { code: "PKT-K2T7-BQ5W", months: 1,  validUntil: "2027-01-31", note: "LRT Opus laidos klausytojų žaidimas – 2 vieta", created: "2026-12-07 16:04", by: "Tomas Petrauskas", status: "nepanaudotas" },
-  { code: "PKT-5MX9-JC2R", months: 1,  validUntil: "2027-01-31", note: "LRT Opus laidos klausytojų žaidimas – 3 vieta", created: "2026-12-07 16:03", by: "Tomas Petrauskas", status: "nepanaudotas" },
-  { code: "PKT-3ZP9-AM7K", months: 12, validUntil: "2027-03-31", note: "LRT Klasika laidos „Ryto garsai“ prizas", created: "2026-12-08 08:58", by: "Rūta Jonaitienė", status: "nepanaudotas" },
-  { code: "PKT-H7R5-QE9X", months: 6,  validUntil: "2027-01-31", note: "Kompensacija už grojimo sutrikimą (naudotojo laiškas)", created: "2026-12-04 11:20", by: "Rūta Jonaitienė", status: "panaudotas", user: "u1012", usedAt: "2026-12-05 09:30" },
-  { code: "PKT-8QH2-TR4M", months: 6,  validUntil: "2027-01-31", note: "Kalėdinis konkursas su LRT Klasika – laimėtoja", created: "2026-12-02 10:20", by: "Rūta Jonaitienė", status: "panaudotas", user: "u1007", usedAt: "2026-12-03 16:12" },
-  { code: "PKT-W4C8-NN2D", months: 1,  validUntil: "2026-12-31", note: "Bandomasis kodas AGATA renginiui", created: "2026-12-01 15:02", by: "Tomas Petrauskas", status: "nepanaudotas" },
-  { code: "PKT-4LP8-ZR6C", months: 12, validUntil: "2027-06-30", note: "Muzikos mokytojai – Vilniaus B. Dvariono m. mokykla", created: "2026-11-24 09:40", by: "Tomas Petrauskas", status: "atsauktas", cancelledBy: "Tomas Petrauskas", cancelledAt: "2026-12-05 13:40", cancelReason: "Kodas paskelbtas viešai socialiniame tinkle" },
-  { code: "PKT-9DF3-KX2A", months: 12, validUntil: "2027-06-30", note: "Muzikos mokytojai – Kauno J. Gruodžio konservatorija", created: "2026-11-24 09:38", by: "Tomas Petrauskas", status: "panaudotas", user: "u1013", usedAt: "2026-11-26 13:04" },
-  { code: "PKT-2KC7-RW9J", months: 1,  validUntil: "2026-11-30", note: "Konkurso „Dainų dainelė“ laimėtojui", created: "2026-11-10 14:00", by: "Rūta Jonaitienė", status: "panaudotas", user: "u1001", usedAt: "2026-11-14 20:01" },
-  { code: "PKT-6QA4-PM8E", months: 1,  validUntil: "2026-11-30", note: "Konkurso „Dainų dainelė“ laimėtojui", created: "2026-11-10 13:58", by: "Rūta Jonaitienė", status: "pasibaiges" },
+const COUPON_SERIES = [
+  { id: "s9", note: "LRT Opus laidos klausytojų žaidimas", days: 30, from: "2026-12-08", to: "2027-01-31", count: 3, uses: 1,
+    created: "2026-12-07 16:05", by: "Tomas Petrauskas",
+    codes: [
+      { code: "R8N4-VD3H-K2QX", redemptions: [] },
+      { code: "K2T7-BQ5W-M9PA", redemptions: [{ user: "u1009", at: "2026-12-08 10:14" }] },
+      { code: "5MX9-JC2R-T7WE", redemptions: [] },
+    ] },
+  { id: "s8", note: "LRT Klasika laidos „Ryto garsai“ prizas", days: 365, from: "2026-12-08", to: "2027-03-31", count: 1, uses: 1,
+    created: "2026-12-08 08:58", by: "Rūta Jonaitienė",
+    codes: [{ code: "3ZP9-AM7K-WQ4D", redemptions: [] }] },
+  { id: "s7", note: "Muzikinis žaidimas „Atspėk dainą“ – Kalėdų mugė", days: 14, from: "2026-12-10", to: "2026-12-31", count: 10, uses: 10,
+    created: "2026-12-06 12:30", by: "Tomas Petrauskas",
+    codes: [
+      { code: "GJ7K-2WQM-ZP4X", redemptions: [] }, { code: "HN3R-8TAE-QD5V", redemptions: [] },
+      { code: "WC6M-K4PZ-R9TB", redemptions: [] }, { code: "Y2DX-7HJN-MA3Q", redemptions: [] },
+      { code: "P8VK-E5RW-3GZM", redemptions: [] }, { code: "T4QA-N9XC-6JHD", redemptions: [] },
+      { code: "B5WZ-3MPK-8RVE", redemptions: [] }, { code: "Q9EH-6TDX-2NWA", redemptions: [] },
+      { code: "M3RJ-V7GQ-5KPZ", redemptions: [] }, { code: "D6NP-4ZAW-9XTC", redemptions: [] },
+    ] },
+  { id: "s6", note: "Klausytojų klubas – kalėdinė dovana", days: 30, from: "2026-12-01", to: "2026-12-31", count: 1, uses: 100,
+    created: "2026-12-01 09:10", by: "Rūta Jonaitienė",
+    codes: [{ code: "KALEDOS2026", redemptions: [
+      { user: "u1001", at: "2026-12-01 20:44" }, { user: "u1012", at: "2026-12-02 08:15" }, { user: "u1002", at: "2026-12-04 19:02" },
+    ], extraUses: 38 }] },
+  { id: "s5b", note: "Kalėdinis konkursas su LRT Klasika – laimėtoja", days: 183, from: "2026-12-02", to: "2027-01-31", count: 1, uses: 1,
+    created: "2026-12-02 10:20", by: "Rūta Jonaitienė",
+    codes: [{ code: "8QH2-TR4M-J6WC", redemptions: [{ user: "u1007", at: "2026-12-02 11:05" }] }] },
+  { id: "s5", note: "Kompensacija už grojimo sutrikimą (naudotojo laiškas)", days: 183, from: "2026-12-04", to: "2027-01-31", count: 1, uses: 1,
+    created: "2026-12-04 11:20", by: "Rūta Jonaitienė",
+    codes: [{ code: "H7R5-QE9X-4TMB", redemptions: [{ user: "u1012", at: "2026-12-05 09:30" }] }] },
+  { id: "s4", note: "Muzikos mokytojai – Vilniaus B. Dvariono m. mokykla", days: 365, from: "2026-11-24", to: "2027-06-30", count: 1, uses: 20,
+    created: "2026-11-24 09:40", by: "Tomas Petrauskas", cancelledBy: "Tomas Petrauskas", cancelledAt: "2026-12-05 13:40", cancelReason: "Kodas paskelbtas viešai socialiniame tinkle",
+    codes: [{ code: "4LP8-ZR6C-DVRN", redemptions: [{ user: "u1013", at: "2026-11-26 13:04" }] }] },
+  { id: "s3", note: "Konkurso „Dainų dainelė“ laimėtojams", days: 30, from: "2026-11-10", to: "2026-11-30", count: 2, uses: 1,
+    created: "2026-11-10 14:00", by: "Rūta Jonaitienė",
+    codes: [
+      { code: "2KC7-RW9J-PX4M", redemptions: [{ user: "u1001", at: "2026-11-14 20:01" }] },
+      { code: "6QA4-PM8E-ZT3K", redemptions: [] },
+    ] },
 ];
+/* uses (incl. extraUses: mock users not listed one by one) */
+function couponCodeUsed(c) { return c.redemptions.length + (c.extraUses || 0); }
+function couponSeriesUsed(s) { return s.codes.reduce((n, c) => n + couponCodeUsed(c), 0); }
+function couponSeriesStatus(s) {
+  if (s.cancelledAt) return "atsaukta";
+  if (s.to < TODAY) return "pasibaigusi";
+  if (s.from > TODAY) return "negalioja";
+  return "galioja";
+}
 
 /* ----------------------------------------------------------------------------
    Catalogue: pakartot's own copy, written by mano.agata.lt. Read-only in
@@ -250,9 +298,19 @@ const COUPONS = [
    mano.agata.lt after release: the track stays visible and searchable, but
    only Klausytojas PRO can play and download it. The public site never
    says why – other users just see a disabled play button.
+   2026-12-17 (music section, music.html):
+   - `lock` = the admin's own settings, on top of mano.agata.lt's:
+     { show, play, download } (missing = allowed). Set for a whole album or
+     for one track; a track in a playlist keeps its album's settings.
+   - source "pakartot" = uploaded in the admin for a short-lived use (e.g. a
+     music game at an event): no mano.agata.lt ID, MP3 only (no WAV), never
+     synced back, can be deleted. `uploadAlbum` groups the tracks of one
+     upload album (a single is an album of one), so later uploads can be
+     added to it and the whole album deleted at once. `uploadedBy`,
+     `uploadedAt`, `purpose`, `no` (track number in that album).
    ------------------------------------------------------------------------- */
 const CATALOG_TRACKS = [
-  { id: "t1",   agataId: "1318537", pkId: "90263", release: "Albumas",title: "Labas rytas", artist: "Biplan", album: "Bilietas į Rojų", year: 2005, dur: "3:41", cover: null },
+  { id: "t1",   agataId: "1318537", pkId: "90263", release: "Albumas",title: "Labas rytas", artist: "Biplan", album: "Bilietas į Rojų", year: 2005, dur: "3:41", cover: null, lock: { play: false }, lockBy: "Rūta Jonaitienė", lockAt: "2026-11-28", lockReason: "Leidėjo prašymas – klausyti negalima, PRO gali parsisiųsti", lockScope: "albumas" },
   { id: "t2",   agataId: "1318674", pkId: "90316", release: "Singlas",title: "Rudenį snaigės", artist: "Jessica Shy", album: "Rudenį snaigės", year: 2021, dur: "3:12", cover: null },
   { id: "t3",   agataId: "1318811", pkId: "90369", release: "Singlas",title: "Šalta", artist: "Vaidas Baumila", album: "Šalta", year: 2019, dur: "3:26", cover: null },
   { id: "t4",   agataId: "1318948", pkId: "90422", release: "Albumas",title: "Paskui tave", artist: "GJan", album: "Ji - Angelo", year: 2024, dur: "3:04", cover: "assets/covers/al-gjan.jpg" },
@@ -263,7 +321,7 @@ const CATALOG_TRACKS = [
   { id: "t9",   agataId: "1319633", pkId: "90687", release: "Singlas",title: "Apelsinas", artist: "Jautì", album: "Apelsinas", year: 2024, dur: "2:47", cover: null },
   { id: "t10",  agataId: "1319770", pkId: "90740", release: "Albumas",title: "Naktinėj autostradoj", artist: "GJan", album: "Ji - Angelo", year: 2024, dur: "3:29", cover: "assets/covers/al-gjan.jpg" },
   { id: "t11",  agataId: "1319907", pkId: "90793", release: "Albumas",title: "Man žalia", artist: "GJan", album: "Ji - Angelo", year: 2024, dur: "2:55", cover: "assets/covers/al-gjan.jpg" },
-  { id: "t12",  agataId: "1320044", pkId: "90846", release: "Albumas",title: "Gaila", artist: "GJan", album: "Ji - Angelo", year: 2024, dur: "3:18", cover: "assets/covers/al-gjan.jpg", explicit: true },
+  { id: "t12",  agataId: "1320044", pkId: "90846", release: "Albumas",title: "Gaila", artist: "GJan", album: "Ji - Angelo", year: 2024, dur: "3:18", cover: "assets/covers/al-gjan.jpg", explicit: true, lock: { show: false, play: false, download: false }, lockBy: "Tomas Petrauskas", lockAt: "2026-12-03", lockReason: "Teisių ginčas tarp atlikėjų – nerodyti, kol išsiaiškinsime", lockScope: "kūrinys" },
   { id: "t13",  agataId: "1320181", pkId: "90899", release: "Singlas",title: "Vėjas lange", artist: "AIRIJA", album: "Vėjas lange", year: 2025, dur: "3:44", cover: "assets/covers/top-airija.jpg" },
   { id: "t14",  agataId: "1320318", pkId: "90952", release: "Singlas",title: "Ne bet kokia aš mergelė buvau", artist: "OKATA", album: "Ne bet kokia", year: 2025, dur: "3:02", cover: "assets/covers/top-okata.jpg" },
   { id: "t15",  agataId: "1320455", pkId: "91005", release: "Singlas",title: "Vai tu rūta rūta", artist: "Saulius Spindi feat. Nika Ganga", album: "Vai tu rūta", year: 2025, dur: "3:37", cover: "assets/covers/top-spindi.jpg" },
@@ -284,6 +342,11 @@ const CATALOG_TRACKS = [
   { id: "t29",  agataId: "1322373", pkId: "91747", release: "Singlas",title: "Tu ir aš", artist: "Karolina", album: "Tu ir aš", year: 2025, dur: "3:01", cover: "assets/covers/sg-karolina.jpg" },
   { id: "t30",  agataId: "1322510", pkId: "91800", release: "Singlas",title: "Midnight", artist: "Pauleen", album: "Midnight", year: 2025, dur: "3:27", cover: "assets/covers/sg-pauleen.jpg" },
   { id: "t31",  agataId: "1322647", pkId: "91853", release: "Singlas",title: "Šviesa", artist: "Smilgevičiūtė", album: "Šviesa", year: 2025, dur: "3:39", cover: "assets/covers/top-smilgeviciute-1.jpg", restricted: true },
+  /* uploaded in the admin (2026-12-17): not from mano.agata.lt */
+  { id: "u-t1", source: "pakartot", uploadAlbum: "ua1", no: 1, agataId: null, pkId: "92011", release: "Singlas", title: "Atspėk dainą – 1 raundas", artist: "AGATA renginiai", album: "Kalėdų mugės žaidimas", year: 2026, dur: "1:30", cover: null,
+    uploadedBy: "Tomas Petrauskas", uploadedAt: "2026-12-06 15:20", purpose: "Muzikinis žaidimas Kalėdų mugėje, 12-10–12-31" },
+  { id: "u-t2", source: "pakartot", uploadAlbum: "ua1", no: 2, agataId: null, pkId: "92012", release: "Singlas", title: "Atspėk dainą – 2 raundas", artist: "AGATA renginiai", album: "Kalėdų mugės žaidimas", year: 2026, dur: "1:45", cover: null,
+    uploadedBy: "Tomas Petrauskas", uploadedAt: "2026-12-06 15:22", purpose: "Muzikinis žaidimas Kalėdų mugėje, 12-10–12-31" },
 ];
 
 /* ----------------------------------------------------------------------------
@@ -378,9 +441,12 @@ const HOME_BANNERS = {
    ------------------------------------------------------------------------- */
 const SETTINGS = {
   price: { value: 4.99, unit: "€ / metams", updated: "2026-10-20", by: "Rūta Jonaitienė" },
-  confirmTimer: { value: 60, unit: "min", updated: "2026-10-20", by: "Rūta Jonaitienė" },
-  countThreshold: { value: 30, unit: "s", updated: "2026-10-20", by: "Rūta Jonaitienė" },
-  topThreshold: { value: 30, unit: "s", updated: "2026-10-20", by: "Rūta Jonaitienė" },
+  /* 2026-12-17: a new user gets 24 h of listening on registration, no code; the
+     admin can switch it off if it is abused */
+  trialEnabled: { value: true, unit: "", updated: "2026-12-17", by: "Rūta Jonaitienė" },
+  confirmTimer: { value: 120, unit: "min", updated: "2026-12-17", by: "Rūta Jonaitienė" },
+  countThreshold: { value: 10, unit: "s", updated: "2026-12-17", by: "Rūta Jonaitienė" },
+  topThreshold: { value: 10, unit: "s", updated: "2026-12-17", by: "Rūta Jonaitienė" },
   downloadLimit: { value: 100, unit: "kūrinių per valandą", updated: "2026-11-30", by: "Tomas Petrauskas" },
   playRetention: { value: 24, unit: "mėn.", updated: "2026-10-20", by: "Rūta Jonaitienė" },
   downloadRetention: { value: 24, unit: "mėn.", updated: "2026-10-20", by: "Rūta Jonaitienė" },
@@ -430,20 +496,20 @@ const DOWNLOAD_LIMIT_HITS = [
    ------------------------------------------------------------------------- */
 const AUDIT_OBJECTS = {
   naudotojas: "Naudotojas", prenumerata: "Prenumerata", mokejimas: "Mokėjimas", kuponas: "Kuponas",
-  grojarastis: "AGATA grojaraštis", pradinis: "Pradinis puslapis", nustatymai: "Nustatymai", ataskaita: "Ataskaita", prisijungimas: "Prisijungimas",
+  grojarastis: "AGATA grojaraštis", muzika: "Muzika", pradinis: "Pradinis puslapis", nustatymai: "Nustatymai", ataskaita: "Ataskaita", pranesimas: "Pranešimas", prisijungimas: "Prisijungimas",
 };
 
 const AUDIT = [
   { time: "2026-12-08 09:12", admin: "Rūta Jonaitienė", action: "Prisijungė prie administravimo (2FA)", object: "prisijungimas", target: "—", from: null, to: null, reason: null, ip: "88.119.x.x" },
-  { time: "2026-12-08 08:58", admin: "Rūta Jonaitienė", action: "Sukūrė kuponą", object: "kuponas", target: "PKT-3ZP9-AM7K", targetHref: "coupons.html", from: null, to: "12 mėn., galioja iki 2027-03-31", reason: "LRT Klasika laidos „Ryto garsai“ prizas" },
+  { time: "2026-12-08 08:58", admin: "Rūta Jonaitienė", action: "Sukūrė kuponą", object: "kuponas", target: "3ZP9-AM7K-WQ4D", targetHref: "coupons.html?q=3ZP9-AM7K-WQ4D", from: null, to: "1 kodas × 1 panaudojimas, 365 d., panaudoti 2026-12-08–2027-03-31", reason: "LRT Klasika laidos „Ryto garsai“ prizas" },
   { time: "2026-12-08 08:52", admin: "Rūta Jonaitienė", action: "Redagavo grojaraštį", object: "grojarastis", target: "Kalėdos lietuviškai", targetHref: "playlist-edit.html?id=kaledos-lietuviskai", from: "1 kūrinys", to: "2 kūriniai", reason: null },
   { time: "2026-12-08 08:45", admin: "Tomas Petrauskas", action: "Prisijungė prie administravimo (2FA)", object: "prisijungimas", target: "—", from: null, to: null, reason: null, ip: "78.56.x.x" },
   { time: "2026-12-07 17:03", admin: "Rūta Jonaitienė", action: "Išsiuntė slaptažodžio atkūrimo laišką", object: "naudotojas", target: "paulius.grigas@inbox.lt", targetHref: "user.html?id=u1004", from: null, to: null, reason: "Naudotojas skambino, negauna laiško" },
   { time: "2026-12-07 09:30", admin: "Rūta Jonaitienė", action: "Įjungė klausymą visiems", object: "grojarastis", target: "Vasaros žaidynės – renginio muzika", targetHref: "playlist-edit.html?id=zaidimai-vasara", from: "Tik su prenumerata", to: "Visiems", reason: null },
   { time: "2026-12-06 11:15", admin: "Tomas Petrauskas", action: "Paskelbė grojaraštį", object: "grojarastis", target: "Naujoji karta", targetHref: "playlist-edit.html?id=naujoji-karta", from: "Juodraštis", to: "Paskelbtas", reason: null },
-  { time: "2026-12-05 13:40", admin: "Tomas Petrauskas", action: "Panaikino kuponą", object: "kuponas", target: "PKT-4LP8-ZR6C", targetHref: "coupons.html", from: "Nepanaudotas", to: "Panaikintas", reason: "Kodas paskelbtas viešai socialiniame tinkle" },
+  { time: "2026-12-05 13:40", admin: "Tomas Petrauskas", action: "Panaikino kuponą", object: "kuponas", target: "4LP8-ZR6C-DVRN", targetHref: "coupons.html?q=4LP8-ZR6C-DVRN", from: "Galioja", to: "Panaikintas", reason: "Kodas paskelbtas viešai socialiniame tinkle" },
   { time: "2026-12-04 15:02", admin: "Rūta Jonaitienė", action: "Pakeitė pradinio puslapio tvarką", object: "pradinis", target: "AGATA grojaraščiai", targetHref: "homepage.html", from: "Saulė visu garsu, Cukrus ausims, …", to: "Cukrus ausims, Saulė visu garsu, …", reason: null },
-  { time: "2026-12-02 10:20", admin: "Rūta Jonaitienė", action: "Sukūrė kuponą", object: "kuponas", target: "PKT-8QH2-TR4M", targetHref: "coupons.html", from: null, to: "6 mėn., galioja iki 2027-01-31", reason: "Kalėdinis konkursas su LRT Klasika – laimėtoja" },
+  { time: "2026-12-02 10:20", admin: "Rūta Jonaitienė", action: "Sukūrė kuponą", object: "kuponas", target: "8QH2-TR4M-J6WC", targetHref: "coupons.html?q=8QH2-TR4M-J6WC", from: null, to: "1 kodas × 1 panaudojimas, 183 d., panaudoti 2026-12-02–2027-01-31", reason: "Kalėdinis konkursas su LRT Klasika – laimėtoja" },
   { time: "2026-12-01 09:31", admin: "Rūta Jonaitienė", action: "Pažymėjo mokėjimą grąžintu", object: "mokejimas", target: "PSR-58299310 · monika.jank@example.lt", targetHref: "user.html?id=u1013", from: "Apmokėta", to: "Grąžinta 4,99 €", reason: "Dvigubas mokėjimas – grąžinta Paysera savitarnoje" },
   { time: "2026-11-30 12:00", admin: "Tomas Petrauskas", action: "Suteikė Klausytojo PRO rolę", object: "naudotojas", target: "m.rimkus@radijas-zip.lt", targetHref: "user.html?id=u1002", from: "Klausytojas", to: "Klausytojas PRO", reason: "Radijo stotis „ZIP FM“, AGATA sutartis Nr. 2026/118" },
   { time: "2026-11-30 11:58", admin: "Tomas Petrauskas", action: "Pakeitė nustatymą", object: "nustatymai", target: "Parsisiuntimų riba per valandą", targetHref: "settings.html", from: "50", to: "100", reason: "AGATA sprendimas po susitikimo su radijo stotimis" },
@@ -475,5 +541,11 @@ const STAT_REPORTS = [
 /* helpers the pages share for lookups */
 function userById(id) { return USERS.find(u => u.id === id); }
 function trackById(id) { return CATALOG_TRACKS.find(t => t.id === id); }
+/* listening is off for ordinary listeners: mano.agata.lt switched it off, or an
+   admin locked play or hid the track (music.html). Playlists keep such tracks,
+   marked (2026-12-17). */
+function trackPlayOff(t) { return !!t.restricted || (!!t.lock && (t.lock.play === false || t.lock.show === false)); }
+/* the ID line used in lists: uploaded tracks have no mano.agata.lt ID */
+function trackIdLine(t) { return t.source === "pakartot" ? `Įkelta per pakartot.lt · PKT ${t.pkId}` : `AGATA ${t.agataId} · PKT ${t.pkId}`; }
 function playlistById(id) { return AGATA_PLAYLISTS.find(p => p.id === id); }
 function userPlaylistById(id) { return USER_PLAYLISTS.find(p => p.id === id); }

@@ -43,6 +43,8 @@
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l4-4-4-4M14 12H4"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    upload: '<path d="M12 20V9M7 13.5l5-5 5 5M4 4h16"/>',
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -90,6 +92,7 @@
       { page: "coupons", href: "coupons.html", icon: "ticket", label: "Kuponai" },
     ] },
     { title: "Turinys", items: [
+      { page: "music", href: "music.html", icon: "music", label: "Muzika" },
       { page: "playlists", href: "playlists.html", icon: "playlist", label: "AGATA grojaraščiai" },
       { page: "homepage", href: "homepage.html", icon: "home", label: "Pradinis puslapis" },
     ] },
@@ -175,7 +178,7 @@
   }
 
   function couponBadge(status) {
-    const cls = { nepanaudotas: "badge-info", panaudotas: "badge-ok", pasibaiges: "badge-muted", atsauktas: "badge-danger" }[status] || "badge-muted";
+    const cls = { galioja: "badge-ok", negalioja: "badge-info", pasibaigusi: "badge-muted", atsaukta: "badge-danger" }[status] || "badge-muted";
     return `<span class="badge badge-dot ${cls}">${COUPON_STATUS[status] || status}</span>`;
   }
 
