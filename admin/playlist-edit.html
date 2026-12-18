@@ -11,6 +11,8 @@
   .edit-cols { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); align-items: start; }
   @media (min-width: 1180px) { .edit-cols { grid-template-columns: minmax(0, 1fr) 400px; } }
   .search-col { position: sticky; top: var(--gap); }
+  .pos-field { margin: 12px 0 0; }
+  .pos-field .input { max-width: 150px; }
   @media (max-width: 1179px) { .search-col { position: static; } }
 
   .details { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
@@ -208,6 +210,11 @@
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
             Ieškoma pakartot.lt katalogo kopijoje, kurią pildo mano.agata.lt. Tas pats įrašas gali būti keliuose leidiniuose – pasirinkite, iš kurio leidinio rodyti (viršelis imamas iš jo).
           </p>
+          <div class="field pos-field">
+            <label for="s-pos">Į vietą</label>
+            <input class="input" id="s-pos" type="number" min="1" step="1" inputmode="numeric" placeholder="Į galą" aria-describedby="s-pos-hint">
+            <span class="field-hint" id="s-pos-hint">Tuščia – kūrinys pridedamas į galą. Įrašius numerį, kūrinys įterpiamas į tą vietą, o žemiau esantys pasislenka per vieną.</span>
+          </div>
           <div class="search-state" id="s-state" aria-live="polite"></div>
           <div class="result-list" id="s-results" role="list" aria-label="Paieškos rezultatai"></div>
         </section>
@@ -519,9 +526,13 @@
   $("s-results").addEventListener("click", e => {
     const b = e.target.closest("[data-add]"); if (!b) return;
     const t = trackById(b.dataset.add);
-    state.tracks.push(t.id);
+    /* 2026-12-17 (PR #2 review): an optional position; the tracks below shift down by one */
+    const want = parseInt($("s-pos").value, 10);
+    const pos = want >= 1 && want <= state.tracks.length ? want - 1 : state.tracks.length;
+    state.tracks.splice(pos, 0, t.id);
     renderTracks();
-    $("s-state").textContent = `Pridėta: ${t.title} (${state.tracks.length} vieta)`;
+    $("s-state").textContent = `Pridėta: ${t.title} (${pos + 1} vieta)` + (pos < state.tracks.length - 1 ? `; žemiau esantys pasislinko per vieną` : "");
+    if (pos < state.tracks.length - 1) $("s-pos").value = pos + 2;
     const next = $("s-results").querySelector("[data-add]");
     (next || $("s-q")).focus();
   });
