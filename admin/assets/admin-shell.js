@@ -23,6 +23,9 @@
      param(name) / setParams(obj)     read / write URL query parameters (filters survive reload)
      sortable(table, state, onChange) clickable <th data-sort> headers with aria-sort
      sortList(list, state, getters)   sort rows by the active header
+    dragHandle() / dragRows(tbody, onMove)
+                                     mouse drag-to-reorder for <tr draggable="true" data-row="i">;
+                                     onMove(from, to) updates the page's array and re-renders
      pager(el, {pages, label})        page buttons + jump-to-page field above 10 pages
 
    Dialog wording: the dismiss button is always "Grįžti". "Atšaukti" is not
@@ -52,6 +55,7 @@
     x: '<path d="M6 6l12 12M18 6 6 18"/>',
     up: '<path d="m6 15 6-6 6 6"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
+    grip: '<circle cx="9" cy="6" r=".9"/><circle cx="15" cy="6" r=".9"/><circle cx="9" cy="12" r=".9"/><circle cx="15" cy="12" r=".9"/><circle cx="9" cy="18" r=".9"/><circle cx="15" cy="18" r=".9"/>',
     left: '<path d="m15 6-6 6 6 6"/>',
     right: '<path d="m9 6 6 6-6 6"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/>',
@@ -534,6 +538,53 @@
     }
   }
 
+  /* ---------------- drag-to-reorder rows ----------------
+     Mouse only: pages keep their up/down buttons for keyboard and screen
+     readers. Rows are <tr draggable="true" data-row="i"> with a dragHandle()
+     in the first cell. While dragging, the table gets .is-sorting, the row
+     .is-dragging and the target row .drop-before / .drop-after; after the
+     drop the moved row flashes (.just-moved). */
+
+  const dragHandle = () => `<span class="drag-handle" title="Vilkite, kad pakeistumėte tvarką" aria-hidden="true">${icon("grip")}</span>`;
+
+  function dragRows(tbody, onMove) {
+    const table = tbody.closest("table");
+    let from = null;
+    const clearDrop = () => tbody.querySelectorAll(".drop-before,.drop-after").forEach(r => r.classList.remove("drop-before", "drop-after"));
+    function end() {
+      from = null; clearDrop();
+      tbody.querySelectorAll(".is-dragging").forEach(r => r.classList.remove("is-dragging"));
+      table.classList.remove("is-sorting");
+    }
+    tbody.addEventListener("dragstart", e => {
+      const tr = e.target.closest && e.target.closest("tr[data-row]"); if (!tr) return;
+      from = +tr.dataset.row;
+      e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(from));
+      /* next frame, so the drag ghost is the full-strength row */
+      requestAnimationFrame(() => { if (from === null) return; tr.classList.add("is-dragging"); table.classList.add("is-sorting"); });
+    });
+    tbody.addEventListener("dragover", e => {
+      const tr = e.target.closest("tr[data-row]"); if (!tr || from === null) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "move";
+      const cls = e.clientY > tr.getBoundingClientRect().top + tr.offsetHeight / 2 ? "drop-after" : "drop-before";
+      if (tr.classList.contains(cls)) return;
+      clearDrop(); tr.classList.add(cls);
+    });
+    tbody.addEventListener("dragleave", e => { if (!tbody.contains(e.relatedTarget)) clearDrop(); });
+    tbody.addEventListener("drop", e => {
+      const tr = e.target.closest("tr[data-row]"); if (!tr || from === null) return;
+      e.preventDefault();
+      let to = +tr.dataset.row + (tr.classList.contains("drop-after") ? 1 : 0);
+      if (to > from) to -= 1;
+      const f = from; end();
+      if (to === f) return;
+      onMove(f, to);
+      const moved = tbody.querySelector(`tr[data-row="${to}"]`);
+      if (moved) { moved.classList.add("just-moved"); moved.addEventListener("animationend", () => moved.classList.remove("just-moved"), { once: true }); }
+    });
+    tbody.addEventListener("dragend", end);
+  }
+
   /* ---------------- sortable tables ----------------
      <th data-sort="key" [data-sort-first="desc"]> becomes a button; the page
      keeps { key, dir } and sorts with sortList before rendering. */
@@ -659,7 +710,7 @@
   window.Admin = {
     icon, esc, date, dateTime, money, fmtInt, plural, roleBadge, subBadge, paymentBadge, couponBadge,
     avatar, initials, playlistCover, param, setParams, nowStamp, openModal, closeModal, confirmAction,
-    refundDialog, refundNote, toast, sortState, sortParam, sortable, sortList, pager,
+    refundDialog, refundNote, toast, sortState, sortParam, sortable, sortList, pager, dragHandle, dragRows,
   };
 
   mount();

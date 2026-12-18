@@ -73,12 +73,6 @@
     font-variant-numeric: tabular-nums;
   }
   .home-list tr.is-first-row .pos { background: var(--fg); color: var(--bg); }
-  .home-list tr[draggable="true"] { cursor: grab; }
-  .home-list tr.is-dragging { opacity: .45; }
-  .home-list tr.drop-before td { box-shadow: inset 0 2px 0 var(--accent); }
-  .home-list tr.drop-after td { box-shadow: inset 0 -2px 0 var(--accent); }
-  .grip { display: inline-flex; color: var(--muted-2); margin-right: 6px; vertical-align: middle; }
-  .grip svg { width: 16px; height: 16px; }
   .add-row .field.pos-field { flex: 0 0 150px; }
   .add-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 16px 22px; border-top: 1px solid var(--border); }
   .add-row .field { margin: 0; flex: 1 1 280px; max-width: 440px; }
@@ -612,7 +606,6 @@
   let savedOrder = [...initialOrder];
   let order = [...initialOrder];
   const orderDirty = () => order.join() !== savedOrder.join();
-  const GRIP = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
 
   function move(from, to) {
     if (from === to) return;
@@ -621,11 +614,12 @@
   }
 
   function renderOrder(focusSel) {
+    const sortable = order.length > 1;
     $("home-rows").innerHTML = order.map((id, i) => {
       const p = playlistById(id);
       return `
-      <tr class="is-first-row" draggable="true" data-row="${i}">
-        <td class="nowrap"><span class="grip" title="Vilkite, kad pakeistumėte tvarką">${GRIP}</span><span class="pos" aria-label="${i + 1} vieta">${i + 1}</span></td>
+      <tr class="is-first-row"${sortable ? ` draggable="true" data-row="${i}"` : ""}>
+        <td class="nowrap">${sortable ? A.dragHandle() : ""}<span class="pos" aria-label="${i + 1} vieta">${i + 1}</span></td>
         <td>
           <div class="cell-person">
             <span class="cell-thumb">${A.playlistCover(p)}</span>
@@ -689,32 +683,12 @@
   });
 
   /* drag & drop (mouse); the arrow buttons stay for keyboard and screen readers */
-  let dragFrom = null;
-  const rows = $("home-rows");
-  const clearMarks = () => rows.querySelectorAll(".drop-before,.drop-after,.is-dragging").forEach(r => r.classList.remove("drop-before", "drop-after", "is-dragging"));
-  rows.addEventListener("dragstart", e => {
-    const tr = e.target.closest("tr[data-row]"); if (!tr) return;
-    dragFrom = +tr.dataset.row; tr.classList.add("is-dragging");
-    e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(dragFrom));
-  });
-  rows.addEventListener("dragover", e => {
-    const tr = e.target.closest("tr[data-row]"); if (!tr || dragFrom === null) return;
-    e.preventDefault();
-    const after = e.clientY > tr.getBoundingClientRect().top + tr.offsetHeight / 2;
-    rows.querySelectorAll(".drop-before,.drop-after").forEach(r => r.classList.remove("drop-before", "drop-after"));
-    tr.classList.add(after ? "drop-after" : "drop-before");
-  });
-  rows.addEventListener("drop", e => {
-    const tr = e.target.closest("tr[data-row]"); if (!tr || dragFrom === null) return;
-    e.preventDefault();
-    let to = +tr.dataset.row + (tr.classList.contains("drop-after") ? 1 : 0);
-    if (to > dragFrom) to -= 1;
-    const p = playlistById(order[dragFrom]);
-    move(dragFrom, to); dragFrom = null;
+  A.dragRows($("home-rows"), (from, to) => {
+    const p = playlistById(order[from]);
+    move(from, to);
     renderOrder();
     $("order-live").textContent = `„${p.title}“ perkeltas į ${to + 1} vietą`;
   });
-  rows.addEventListener("dragend", () => { dragFrom = null; clearMarks(); });
 
   $("add-btn").addEventListener("click", () => {
     const id = $("add-sel").value; if (!id) return;
