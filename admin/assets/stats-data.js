@@ -64,7 +64,7 @@
       al = { kind: "album", id: albumId, name: t.album, artistId, year: t.year, cover: t.cover, producer: PRODUCERS[t.artist] || t.artist, agataId: 200000 + hash("al" + t.album) % 799999, trackIds: [] };
       ALBUMS.push(al); ar.albumIds.push(albumId);
     }
-    const tr = Object.assign({}, t, { kind: "track", name: t.title, artistId, albumId, no: al.trackIds.length + 1, sec: durSec(t.dur), agataId: t.agataId || 1000000 + hash("tr" + t.id) % 8999999, producer: al.producer, removed: REMOVED[t.id] || null });
+    const tr = Object.assign({}, t, { kind: "track", name: t.title, artistId, albumId, no: al.trackIds.length + 1, sec: durSec(t.dur), agataId: t.source === "pakartot" ? "—" : (t.agataId || 1000000 + hash("tr" + t.id) % 8999999), producer: al.producer, removed: REMOVED[t.id] || null });
     al.trackIds.push(t.id); ar.trackIds.push(t.id);
     TRACKS.push(tr);
   });
@@ -87,7 +87,7 @@
     const r = rng(hash(t.id + "pakartot"));
     const base = BASE[t.id] || Math.round(16 + r() * 80);
     const slope = -0.15 + r() * 0.4;
-    t.skip = 0.14 + r() * 0.1;         /* share of plays stopped before 30 s */
+    t.skip = 0.14 + r() * 0.1;         /* share of plays stopped before the count threshold */
     t.frac = 0.74 + r() * 0.16;        /* share of the track a counted listen plays */
     t.ratio = 0.42 + r() * 0.16;       /* unique listeners per counted listen, over a month */
     t.unconf = 0.003 + r() * 0.005;    /* stopped at "Ar vis dar klausotės?" */
@@ -176,8 +176,8 @@
     const p30 = 0.12 + (0.9 - t.frac) * 0.5;
     const full = Math.round(x.listens * p90), part = Math.round(x.listens * p30);
     return [
-      { key: "skip", label: "Trumpiau nei 30 s", note: "neįskaityta", value: x.skipped, counted: false },
-      { key: "p30", label: "30 s – pusė kūrinio", value: part, counted: true },
+      { key: "skip", label: `Trumpiau nei ${SETTINGS.countThreshold.value} s`, note: "neįskaityta", value: x.skipped, counted: false },
+      { key: "p30", label: `${SETTINGS.countThreshold.value} s – pusė kūrinio`, value: part, counted: true },
       { key: "p50", label: "Pusė – 90 %", value: x.listens - full - part, counted: true },
       { key: "p90", label: "Daugiau nei 90 %", value: full, counted: true },
     ];

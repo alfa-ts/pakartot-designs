@@ -143,7 +143,7 @@
 
     <div class="proto-note">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
-      <div><b>Prototipas.</b> Pirmi trys grojaraščiai – tikri iš pakartot.lt, kiti – pavyzdiniai su tipografiniu viršeliu. Grojaraščių tvarka vilkimu ir peržiūros režimas – 2 etape. Naudotojų grojaraščiai – pavyzdiniai; paaukštinimas = kopija (sprendimas 2026-12-12). <span class="req-tag">AD-04</span></div>
+      <div><b>Prototipas.</b> Pirmi trys grojaraščiai – tikri iš pakartot.lt, kiti – pavyzdiniai su tipografiniu viršeliu. Naudotojų grojaraščiai – pavyzdiniai. „Peržiūrėti“ atveria grojaraštį pakartot.lt naujame lange (2026-12-17); tinkamą nukopijuokite – kopija tampa AGATA grojaraščiu ir yra redaguojama, savininko vėlesni pakeitimai jos nekeičia (2026-12-12). Tvarka pradiniame puslapyje – „Pradinis puslapis“. <span class="req-tag">AD-04</span></div>
     </div>
 
   </main>
@@ -304,7 +304,8 @@
         <td class="num">${p.trackCount}</td>
         <td>${p.shared ? '<span class="badge badge-dot badge-ok">Pasidalintas</span>' : '<span class="badge badge-dot badge-muted">Privatus</span>'}</td>
         <td class="nowrap tabular">${A.dateTime(p.updated)}</td>
-        <td class="col-actions">
+        <td class="col-actions nowrap">
+          <a class="btn btn-quiet btn-sm" href="../playlist.html?id=${p.id}" target="_blank" rel="noopener" aria-label="Peržiūrėti pakartot.lt naujame lange: ${A.esc(p.title)}">${A.icon("external")} Peržiūrėti</a>
           ${p.shared
             ? `<a class="btn btn-secondary btn-sm" href="playlist-edit.html?copy=${p.id}" aria-label="Kopijuoti į AGATA grojaraštį: ${A.esc(p.title)}">${A.icon("copy")} ${copy ? "Kopijuoti dar kartą" : "Kopijuoti į AGATA"}</a>`
             : `<span class="small muted-2" title="Naudotojas šiuo grojaraščiu nepasidalijo">Kopijuoti negalima</span>`}

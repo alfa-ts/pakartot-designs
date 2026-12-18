@@ -55,7 +55,7 @@
     <p class="flow-sub">Viena administratoriaus rolė su pilna prieiga, privalomas 2FA.</p>
     <div class="screens">
       <a class="screen" href="login.html"><span class="num">A01</span><h3>Prisijungimas ir 2FA</h3><p>El. paštas ir slaptažodis, TOTP kodas, pirmo karto 2FA nustatymas</p><span class="tags"><span class="req-tag">AD-01</span></span></a>
-      <a class="screen" href="dashboard.html"><span class="num">A02</span><h3>Apžvalga</h3><p>Naudotojo paieška, kas reikalauja dėmesio, mėnesio ataskaita, greiti veiksmai</p><span class="tags"><span class="req-tag">AD-01</span></span></a>
+      <a class="screen" href="dashboard.html"><span class="num">A02</span><h3>Apžvalga</h3><p>Naudotojo paieška, kas reikalauja dėmesio (pranešimą galima pašalinti – įrašoma į žurnalą), mėnesio ataskaita, greiti veiksmai</p><span class="tags"><span class="req-tag">AD-01</span></span></a>
     </div>
   </section>
 
@@ -64,9 +64,9 @@
     <p class="flow-sub">„Naudotojas skambina“: randa pagal el. paštą, patvirtina, siunčia atkūrimą, tvarko prenumeratą.</p>
     <div class="screens">
       <a class="screen" href="users.html"><span class="num">A03</span><h3>Naudotojai</h3><p>Paieška pagal dalį el. pašto ar vardą, filtrai pagal rolę ir prenumeratos būseną</p><span class="tags"><span class="req-tag">AD-06</span></span></a>
-      <a class="screen" href="user.html?id=u1004"><span class="num">A04</span><h3>Naudotojo kortelė</h3><p>Duomenų redagavimas, el. pašto patvirtinimas, slaptažodžio nuoroda el. paštu ar vienkartinė, PRO ir administratoriaus rolės, prenumerata, grąžinimai, anonimizavimas</p><span class="tags"><span class="req-tag">AD-07</span><span class="req-tag">AD-08</span></span></a>
+      <a class="screen" href="user.html?id=u1004"><span class="num">A04</span><h3>Naudotojo kortelė</h3><p>Duomenų redagavimas, el. pašto patvirtinimas, slaptažodžio nuoroda el. paštu ar vienkartinė, PRO ir administratoriaus rolės, prenumerata nuo–iki su privaloma priežastimi, mokėjimų istorija (naujausi, išskleidžiama), grąžinimai, anonimizavimas</p><span class="tags"><span class="req-tag">AD-07</span><span class="req-tag">AD-08</span></span></a>
       <a class="screen" href="subscriptions.html"><span class="num">A05</span><h3>Prenumeratos ir mokėjimai</h3><p>Būsenos, nepavykę nurašymai, Paysera mokėjimai, grąžinimo žymėjimas</p><span class="tags"><span class="req-tag">AD-08</span></span></a>
-      <a class="screen" href="coupons.html"><span class="num">A06</span><h3>Kuponai</h3><p>Vieno kupono sukūrimas (1 / 6 / 12 mėn.) ir kodas iš karto; panaudoti, nepanaudoti, pasibaigę, panaikinti; kelių kodų panaikinimas iš karto</p><span class="tags"><span class="req-tag">AD-09</span></span></a>
+      <a class="screen" href="coupons.html"><span class="num">A06</span><h3>Kuponai</h3><p>Kuponų serijos: kodų kiekis × panaudojimų skaičius, trukmė dienomis, panaudojimo laikotarpis nuo–iki; vienas kodas daugeliui arba daug atsitiktinių kodų; nuoroda su kodu; serijos ir visų serijų eksportas, panaudojimo statistika</p><span class="tags"><span class="req-tag">AD-09</span></span></a>
     </div>
   </section>
 
@@ -74,9 +74,10 @@
     <h2 class="flow-label" id="f2">Turinys</h2>
     <p class="flow-sub">AGATA grojaraščiai ir tai, ką lankytojas mato pradiniame puslapyje. Katalogas – pakartot.lt kopija, kurią pildo mano.agata.lt; administravime jis tik skaitomas.</p>
     <div class="screens">
-      <a class="screen" href="playlists.html"><span class="num">A07</span><h3>AGATA grojaraščiai</h3><p>Sąrašas, juodraščiai ir paskelbti, kuruoti, rodomi pradiniame puslapyje, klausomi visų; naudotojų grojaraščių kopijavimas</p><span class="tags"><span class="req-tag">AD-04</span></span></a>
+      <a class="screen" href="music.html"><span class="num">A14</span><h3>Muzika</h3><p>Kūrinių paieška, filtras „Užrakinti“; rodyti / klausytis / parsisiųsti albumui ar kūriniui; laikinos muzikos įkėlimas – visas albumas iš karto arba papildant anksčiau įkeltą (tik MP3, į Mano AGATA nesinchronizuojama); kūrinio ar viso albumo ištrynimas</p><span class="tags"><span class="req-tag">2026-12-17</span></span></a>
+      <a class="screen" href="playlists.html"><span class="num">A07</span><h3>AGATA grojaraščiai</h3><p>Sąrašas, juodraščiai ir paskelbti, kuruoti, rodomi pradiniame puslapyje, klausomi visų; naudotojų grojaraščių peržiūra pakartot.lt naujame lange ir kopijavimas</p><span class="tags"><span class="req-tag">AD-04</span></span></a>
       <a class="screen" href="playlist-edit.html?id=cukrus-ausims"><span class="num">A08</span><h3>Grojaraščio redagavimas</h3><p>Duomenys, viršelis, „Gali klausytis visi“, kūrinių paieška pagal leidinį ir ID, tvarka mygtukais, paskelbimas</p><span class="tags"><span class="req-tag">AD-04</span></span></a>
-      <a class="screen" href="homepage.html"><span class="num">A09</span><h3>Pradinis puslapis</h3><p>Juostos lankytojams ir naudotojams be prenumeratos, AGATA grojaraščių tvarka</p><span class="tags"><span class="req-tag">AD-05</span></span></a>
+      <a class="screen" href="homepage.html"><span class="num">A09</span><h3>Pradinis puslapis</h3><p>Juostos lankytojams ir naudotojams be prenumeratos; 6 AGATA grojaraščių vietos, tvarka vilkimu, pridedant nurodoma vieta</p><span class="tags"><span class="req-tag">AD-05</span></span></a>
     </div>
   </section>
 
@@ -96,7 +97,7 @@
   <section class="flow" aria-labelledby="f4">
     <h2 class="flow-label" id="f4">Sistema</h2>
     <div class="screens">
-      <a class="screen" href="settings.html"><span class="num">A13</span><h3>Nustatymai</h3><p>Kaina, klausymo patvirtinimo laikmatis, perklausos riba, parsisiuntimų riba, saugojimo terminai</p><span class="tags"><span class="req-tag">AD-13</span></span></a>
+      <a class="screen" href="settings.html"><span class="num">A13</span><h3>Nustatymai</h3><p>Kaina (viena vieta visai svetainei), 24 val. bandomasis laikotarpis (įjungti / išjungti), klausymo patvirtinimo laikmatis (2 val.), perklausos riba (10 s), parsisiuntimų riba, saugojimo terminai</p><span class="tags"><span class="req-tag">AD-13</span></span></a>
     </div>
   </section>
 
@@ -104,30 +105,37 @@
     <div class="scope-card">
       <h2>Sąmoningai nemaketuota</h2>
       <ul>
-        <li><strong>Katalogo sinchronizacija ir karantinas</strong> – katalogą pildo mano.agata.lt; sinchronizacijos ir konvertavimo klaidas mato mano.agata.lt per pakartot.lt atsakymą (prielaida, tikslinama). Katalogo redagavimo administravime nėra (AD-02, AD-17 atsisakyta)</li>
+        <li><strong>Katalogo sinchronizacija ir karantinas</strong> – katalogą pildo mano.agata.lt; sinchronizacijos ir konvertavimo klaidas mato mano.agata.lt per pakartot.lt atsakymą (prielaida, tikslinama). Neįsikėlus – mano.agata.lt pusėje rankinis „sinchronizuoti“ mygtukas (2026-12-17). Metaduomenų redagavimo administravime nėra (AD-02, AD-17 atsisakyta); išimtis – Muzika: apribojimai ir laikinų kūrinių įkėlimas (A14)</li>
         <li><strong>Bendri rodikliai</strong> (aktyvūs klausytojai, prenumeratos, kuponai) ir filtras pagal fonogramos gamintoją – 2 etapas (AD-19b). Atlikėjo, albumo ir kūrinio peržiūra sumaketuota 2 etapui (A10a–c); paleidimui – eksportas</li>
-        <li><strong>Grojaraščių tvarka vilkimu</strong>, peržiūros režimas – 2 etapas (AD-04). Naudotojo grojaraščio paaukštinimas – kopija į AGATA grojaraštį (AD-14, 2026-12-12)</li>
+        <li><strong>Piktnaudžiavimo filtras statistikoje</strong> (tas pats IP, unikalių IP ir perklausų santykis) – kol kas tik stulpelis „Unikalūs IP“; taisykles siūlys Helmes (Martynas), kai AGATA atsiųs ataskaitos pavyzdį</li>
+        <li><strong>Kūrinių tvarka grojaraštyje vilkimu</strong> – 2 etapas (AD-04); pradinio puslapio grojaraščių tvarka vilkimu sumaketuota (2026-12-17). Naudotojo grojaraščio paaukštinimas – kopija į AGATA grojaraštį (AD-14, 2026-12-12)</li>
         <li><strong>Sutikimas su taisyklėmis</strong> – versijų skelbimas ir pakartotinis sutikimas nemaketuojami, kol AGATA nepatikslins</li>
-        <li><strong>Pranešimų juosta</strong> ir blokų tvarka pradiniame puslapyje – 2 etapas (AD-05, AD-16)</li>
+        <li><strong>Pranešimų juosta</strong> ir blokų tvarka pradiniame puslapyje – 2 etapas (AD-05, AD-16); blokai „Naujausi“, „Populiariausi“ formuojasi automatiškai</li>
+        <li><strong>Pranešimai apie klaidas</strong> („Praneškite apie klaidą“ viešoje svetainėje) – administravime atskiro sąrašo nėra; pradžiai pranešimas su albumo nuoroda ateina el. paštu (prielaida)</li>
+        <li><strong>Laiškų tekstai</strong> (nepavykęs nurašymas, pratęsimas, kuponas ir kt.) – rengia AGATA; administravime neredaguojami</li>
+        <li><strong>Autorių laukai ir dainų tekstai</strong> – ateina iš mano.agata.lt, administravime neredaguojami</li>
+        <li><strong>Super administratoriaus rolė</strong> – kol kas ne: administratorius gali suteikti administratoriaus rolę kitam (2026-12-17)</li>
         <li><strong>Teisių rinkiniai</strong> ir 301 nukreipimai – 2 etapas (AD-18, AD-12)</li>
-        <li><strong>Kuponų partijos</strong> ir masinis CSV generavimas – kol kas kuriama po vieną kuponą (2026-12-08)</li>
         <li><strong>AGATA grojaraščių žanras</strong> – nenaudojamas (2026-12-08)</li>
       </ul>
     </div>
     <div class="scope-card">
       <h2>Klausimai AGATA</h2>
       <ul>
-        <li>Kiek bus administratorių ir ar visiems reikia vienodų teisių?</li>
+        <li>Ką naudinga matyti skiltyje „Reikia dėmesio“, o ko nereikia? (Dabar: nepavykę nurašymai, nepatvirtinti el. paštai, baigiančios galioti kuponų serijos, juodraščiai.)</li>
+        <li>Ar Klausytojas PRO gali <em>klausytis</em> kūrinio, kurį užrakino administratorius, ar tik jį parsisiųsti? (Susitarime: PRO klauso ir kūrinių, kurių klausymą išjungė teisių turėtojas.)</li>
+        <li>Jei albumui ir atskiram jo kūriniui nustatyti skirtingi apribojimai – kas svarbiau?</li>
+        <li>Kai visos 6 pradinio puslapio vietos užimtos, ką turi daryti „Pridėti į galą“? Ir kokia tvarka rodyti kitus AGATA grojaraščius – pagal abėcėlę ar pagal sukūrimo datą?</li>
+        <li>Ar viešoje svetainėje rodyti grupės narius vardais ir pavardėmis, ar tik grupės pavadinimą?</li>
+        <li>Statistika: skaičiuoti pagal įrašą (ISRC) ar pagal leidinį? Ar neįskaityti atlikėjo savo perklausų? Ar palikti dabartinį „Score“ filtrą (≤ 2,7 %, &gt; 10 perklausų, &gt; 10 klausytojų)? Minimali trukmė sutarta – 10 s (2026-12-17).</li>
         <li>Ar administratorius viešoje svetainėje turi matyti ką nors kitaip nei naudotojas?</li>
-        <li>Statistika: skaičiuoti pagal įrašą (ISRC) ar pagal leidinį? Kokia minimali perklausos trukmė? Ar neįskaityti atlikėjo savo perklausų? Ar palikti dabartinį „Score“ filtrą (≤ 2,7 %, &gt; 10 perklausų, &gt; 10 klausytojų)?</li>
         <li>Ar Klausytojo PRO rolei reikia pabaigos datos? Dirbtuvėse minėta, kad PRO gali būti neterminuota arba ribota laiko.</li>
         <li>Ar grojaraščio „Gali klausytis visi“ perklausos (taip pat neprisijungusių) įskaitomos į atlyginimų statistiką? Ar tokiam grojaraščiui reikia pabaigos datos?</li>
         <li>Ar PRO perklausos kūrinių, kurių klausymą teisių turėtojas išjungė, įskaitomos į atlyginimų statistiką?</li>
         <li>Ar grojaraštyje „Gali klausytis visi“ 18+ kūriniai neprisijungusiems negrojami?</li>
         <li>Parsisiuntimų valandos riba skaičiuoja kūrinius ar ZIP archyvus? (Maketuose – kūrinius.)</li>
-        <li>Ką daryti su senais įrašais, kurie yra tik pakartot.lt, bet ne mano.agata.lt? Jei jie lieka, ar administratoriui reikia jiems „klausymo išjungimo“ jungiklio?</li>
+        <li>Seni įrašai, kurie yra tik pakartot.lt, bet ne mano.agata.lt: kiek jų yra (aiškinamasi su buvusiu programuotoju, katalogą peržiūri Tomas) ir kas su jais daroma? Ar jų metaduomenims reikia vietos administravime?</li>
         <li>Ar kainos pakeitimas taikomas esamiems prenumeratoriams nuo kito pratęsimo?</li>
-        <li>Viešame makete lankytojo juostos mygtukas – „Registruotis nemokamai“, o dirbtuvėse (2026-12-10) sutarta „nemokamai“ nerašyti. Administravimo peržiūroje – „Registruotis“. Suderinti viešą maketą.</li>
       </ul>
     </div>
   </div>

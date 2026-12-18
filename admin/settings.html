@@ -77,7 +77,8 @@
       sub: "Kaina rodoma juostoje lankytojams ir prenumeratos pirkimo puslapyje.",
       callout: `<div class="callout callout-warn">${A.icon("info")}<div><strong>Prielaida:</strong> nauja kaina taikoma naujiems pirkimams ir kitam automatiniam pratęsimui. Jau apmokėti laikotarpiai nesikeičia. Prieš keičiant kainą prenumeratoriams reikės išsiųsti pranešimą – tai atskiras AGATA sprendimas.</div></div>`,
       fields: [
-        { key: "price", label: "Metinės prenumeratos kaina", desc: "Su PVM. Viena kaina visiems – akcijų kainų nėra.", unit: "€ / metams", min: 0.99, max: 99, step: 0.01, decimal: true },
+        { key: "price", label: "Metinės prenumeratos kaina", desc: "Su PVM. Viena kaina visiems – akcijų kainų nėra. Keičiama tik čia – nauja kaina iš karto rodoma visose svetainės vietose.", unit: "€ / metams", min: 0.99, max: 99, step: 0.01, decimal: true },
+        { key: "trialEnabled", toggle: true, label: "24 valandų bandomasis laikotarpis", desc: "Naujai užsiregistravęs naudotojas iš karto gali klausytis 24 valandas – be kodo, laiško ar kupono. Išjunkite, jei matote piktnaudžiavimą (daug naujų paskyrų). Jau prasidėję bandomieji laikotarpiai nenutraukiami.", unit: "" },
       ],
     },
     {
@@ -85,7 +86,7 @@
       sub: "Taisyklės, pagal kurias skaičiuojamos perklausos atlyginimų statistikai.",
       fields: [
         { key: "confirmTimer", label: "Klausymo patvirtinimo laikmatis", desc: "Po tiek minučių be naudotojo veiksmų grotuvas paklausia „Ar vis dar klausotės?“. Nepatvirtinus – sustoja; tokios perklausos neįskaitomos.", unit: "min", min: 15, max: 240, step: 5 },
-        { key: "countThreshold", label: "Perklausos įskaitymo riba", desc: "Kiek sekundžių reikia klausytis, kad perklausa būtų įskaityta atlyginimų statistikai.", unit: "s", min: 5, max: 120, step: 1 },
+        { key: "countThreshold", label: "Perklausos įskaitymo riba", desc: "Kiek sekundžių reikia klausytis, kad perklausa būtų įskaityta. Trumpesni klausymai visai nefiksuojami. Pakeista riba galioja nuo pakeitimo dienos – ankstesnės perklausos neperskaičiuojamos.", unit: "s", min: 5, max: 120, step: 1 },
         { key: "topThreshold", label: "Savaitės TOP perklausos riba", desc: "Kiek sekundžių reikia klausytis, kad perklausa būtų įskaičiuota į savaitės TOP pradiniame puslapyje.", unit: "s", min: 5, max: 120, step: 1 },
       ],
     },
@@ -106,7 +107,9 @@
     },
   ];
 
-  const fmtVal = (f, v) => f.decimal ? v.toFixed(2).replace(".", ",") : String(v);
+  const fmtVal = (f, v) => f.toggle ? (v ? "Įjungta" : "Išjungta") : f.decimal ? v.toFixed(2).replace(".", ",") : String(v);
+  const readVal = f => { const inp = document.getElementById(`f-${f.key}`); return f.toggle ? inp.checked : parseVal(f, inp.value); };
+  const writeVal = (f, v) => { const inp = document.getElementById(`f-${f.key}`); if (f.toggle) inp.checked = v; else inp.value = fmtVal(f, v); };
   const parseVal = (f, s) => {
     const n = Number(String(s).trim().replace(",", "."));
     return Number.isFinite(n) ? (f.decimal ? Math.round(n * 100) / 100 : n) : NaN;
@@ -114,6 +117,19 @@
 
   function fieldHtml(f) {
     const s = SETTINGS[f.key];
+    if (f.toggle) return `
+      <div class="set-row">
+        <div>
+          <span class="field-label" id="l-${f.key}">${f.label}</span>
+          <p class="set-desc" id="d-${f.key}">${f.desc}</p>
+          <p class="set-meta" id="m-${f.key}">Paskutinį kartą keitė ${A.esc(s.by)}, ${A.date(s.updated)}</p>
+        </div>
+        <div class="set-control">
+          <label class="switch"><input type="checkbox" role="switch" id="f-${f.key}" data-key="${f.key}" ${s.value ? "checked" : ""} aria-labelledby="l-${f.key}" aria-describedby="d-${f.key}"></label>
+          <span class="field-error" id="e-${f.key}" hidden></span>
+          <span class="changed" id="c-${f.key}" hidden></span>
+        </div>
+      </div>`;
     return `
       <div class="set-row">
         <div>
@@ -150,9 +166,10 @@
     const changes = [], errors = [];
     g.fields.forEach(f => {
       const inp = document.getElementById(`f-${f.key}`);
-      const v = parseVal(f, inp.value);
+      const v = readVal(f);
       const cur = SETTINGS[f.key].value;
       let err = "";
+      if (f.toggle) { if (v !== cur) changes.push({ f, from: cur, to: v }); return; }
       if (inp.value.trim() === "" || Number.isNaN(v)) err = "Įveskite skaičių.";
       else if (v < f.min || v > f.max) err = `Leistina nuo ${fmtVal(f, f.min)} iki ${fmtVal(f, f.max)} ${f.unit}.`;
       else if (!f.decimal && !Number.isInteger(v)) err = "Įveskite sveikąjį skaičių.";
@@ -173,7 +190,7 @@
       else if (!e) { inp.removeAttribute("aria-invalid"); errEl.hidden = true; }
       const c = changes.find(x => x.f === f);
       chEl.hidden = !c;
-      if (c) chEl.textContent = `Buvo ${fmtVal(f, c.from)} ${f.unit}`;
+      if (c) chEl.textContent = `Buvo ${fmtVal(f, c.from)} ${f.unit}`.trim();
     });
     const form = document.querySelector(`form[data-group="${g.id}"]`);
     const dirty = changes.length > 0 || errors.length > 0;
@@ -186,9 +203,10 @@
   GROUPS.forEach(g => {
     const form = document.querySelector(`form[data-group="${g.id}"]`);
     form.addEventListener("input", () => refresh(g, false));
+    form.addEventListener("change", () => refresh(g, false));
     form.addEventListener("focusout", () => refresh(g, true));
     form.querySelector("[data-reset]").addEventListener("click", () => {
-      g.fields.forEach(f => { document.getElementById(`f-${f.key}`).value = fmtVal(f, SETTINGS[f.key].value); });
+      g.fields.forEach(f => writeVal(f, SETTINGS[f.key].value));
       refresh(g, true);
     });
     form.addEventListener("submit", e => {

@@ -657,6 +657,31 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2200);
 }
 
+/* ----------------------------- report an error ----------------------------- */
+/* the bubble in the footer part (shell.js): prefill the current page, send */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".js-report-error");
+  if (!b) return;
+  const page = document.getElementById("report-page");
+  const h1 = document.querySelector("main h1");
+  page.value = `${h1 ? h1.textContent.trim() + " – " : ""}${location.pathname.split("/").pop()}${location.search}`;
+  document.getElementById("report-text").value = "";
+  document.getElementById("report-err").hidden = true;
+  openModal("modal-report", b);
+  document.getElementById("report-text").focus();
+});
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "report-form") return;
+  e.preventDefault();
+  const text = document.getElementById("report-text");
+  const empty = !text.value.trim();
+  document.getElementById("report-err").hidden = !empty;
+  text.setAttribute("aria-invalid", String(empty));
+  if (empty) return text.focus();
+  closeModal(e.target);
+  showToast("Ačiū! Pranešimą gavo AGATA.");
+});
+
 /* ----------------------------- form field errors ----------------------------- */
 
 /* One message per field, tied to that field: aria-invalid on the control,

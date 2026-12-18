@@ -44,11 +44,6 @@
   .shortcut span { color: var(--muted-2); font-size: var(--text-caption); }
   .shortcut .chev { margin-left: auto; color: var(--muted-2); width: 16px; height: 16px; }
 
-  .recent li { padding: 11px 0; border-bottom: 1px solid var(--border); font-size: var(--text-small); display: grid; grid-template-columns: 128px 1fr; gap: 12px; }
-  .recent li:first-child { padding-top: 0; }
-  .recent li:last-child { border-bottom: 0; padding-bottom: 0; }
-  .recent .when { color: var(--muted-2); font-variant-numeric: tabular-nums; }
-  .recent .who { color: var(--muted); }
 </style>
 </head>
 <body data-page="dashboard">
@@ -82,18 +77,11 @@
       <div class="stack">
         <section class="panel" aria-labelledby="att-title">
           <div class="panel-head">
-            <div><h2 id="att-title">Reikia dėmesio</h2><p class="panel-sub">Kas šiandien gali sulaukti naudotojų skambučių ar laukia jūsų sprendimo.</p></div>
+            <div><h2 id="att-title" tabindex="-1">Reikia dėmesio</h2><p class="panel-sub">Kas šiandien gali sulaukti naudotojų skambučių ar laukia jūsų sprendimo.</p></div>
           </div>
           <ul class="attention" id="attention"></ul>
         </section>
 
-        <section class="panel tone-bedugne" aria-labelledby="recent-title">
-          <div class="panel-head">
-            <h2 id="recent-title">Paskutiniai administratorių veiksmai</h2>
-            <a class="link small" href="audit.html">Visas audito žurnalas →</a>
-          </div>
-          <ul class="recent" id="recent"></ul>
-        </section>
       </div>
 
       <div class="stack">
@@ -104,7 +92,7 @@
           <div class="shortcuts">
             <a class="shortcut" href="coupons.html?new=1">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M13 6v2M13 11v2M13 16v2"/></svg>
-              <div><strong>Sukurti kuponą</strong><span>1, 6 ar 12 mėn. – kodas iš karto</span></div>
+              <div><strong>Nauja kuponų serija</strong><span>Dienų skaičius, vienas ar daug kodų</span></div>
               <svg class="chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
             </a>
             <a class="shortcut" href="playlist-edit.html?new=1">
@@ -124,7 +112,7 @@
 
     <div class="proto-note">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/></svg>
-      <div><b>Prototipas.</b> Tik skaičiai ir užduočių sąrašas – grafikai ir statistikos peržiūra numatyti 2 etape (AD-19b). Skaičiai iliustraciniai, apskaičiuoti ~50 tūkst. naudotojų bazei. <span class="req-tag">AD-01</span> <span class="req-tag">AD-06</span> <span class="req-tag">AD-08</span> <span class="req-tag">AD-19</span></div>
+      <div><b>Prototipas.</b> Tik skaičiai ir užduočių sąrašas – grafikai ir statistikos peržiūra numatyti 2 etape (AD-19b). „Reikia dėmesio“ – tai, kas nepavyko naudotojui (mokėjimai, registracija), ir baigiančios galioti kuponų serijos; galutinį sąrašą AGATA patvirtins. Pranešimą gali pašalinti bet kuris administratorius – tai įrašoma į audito žurnalą; įrašų užrakinimo tarp administratorių nėra. Paskutinių administratorių veiksmų bloko nėra (2026-12-17: administratorių 1–2) – žr. audito žurnalą. Skaičiai iliustraciniai, apskaičiuoti ~50 tūkst. naudotojų bazei. <span class="req-tag">AD-01</span> <span class="req-tag">AD-06</span> <span class="req-tag">AD-08</span> <span class="req-tag">AD-19</span></div>
     </div>
 
   </main>
@@ -139,8 +127,9 @@
 
   /* ---- tiles: counts only. Totals are illustrative; the "redeemed" figure
      comes from the coupon list so it matches the coupons page. ---- */
-  const redeemed = COUPONS.filter(c => c.status === "panaudotas").length;
-  const unused = COUPONS.filter(c => c.status === "nepanaudotas").length;
+  const liveSeries = COUPON_SERIES.filter(s => couponSeriesStatus(s) === "galioja");
+  const redeemed = COUPON_SERIES.reduce((n, s) => n + couponSeriesUsed(s), 0);
+  const unused = liveSeries.reduce((n, s) => n + s.count * s.uses - couponSeriesUsed(s), 0);
   /* platform totals come from one place (TOTALS) so every screen agrees.
      New subscriptions compare month to date with the same days of last month. */
   const MON = ["saus.", "vas.", "kov.", "bal.", "geg.", "birž.", "liep.", "rugp.", "rugs.", "spal.", "lapkr.", "gruod."];
@@ -149,7 +138,7 @@
   const tiles = [
     { label: "Aktyvios prenumeratos", value: TOTALS.activeSubs, meta: `Su automatiniu pratęsimu: ${A.fmtInt(TOTALS.activeAutoRenew)}`, href: "subscriptions.html?group=aktyvios" },
     { label: `Naujos prenumeratos, ${span(ns.from, ns.to)}`, value: ns.count, meta: `${span(ns.prevFrom, ns.prevTo)}: ${ns.prevCount} · per visą lapkritį: ${ns.prevMonthTotal}`, href: "subscriptions.html" },
-    { label: "Panaudoti kuponai", value: redeemed, meta: `Dar nepanaudoti: ${unused}`, href: "coupons.html" },
+    { label: "Panaudoti kuponai", value: redeemed, meta: `Galiojančiose serijose liko: ${A.fmtInt(unused)}`, href: "coupons.html" },
     { label: "Klausytojai PRO", value: TOTALS.pro, meta: "Daugiausia radijo stotys", href: "users.html?role=pro" },
     { label: "Naudotojai", value: TOTALS.users, meta: `Registruoti per 7 d.: ${TOTALS.newUsers7d}`, href: "users.html" },
   ];
@@ -164,36 +153,56 @@
   const items = [];
   USERS.filter(u => u.sub && u.sub.status === "nepavyko").forEach(u => {
     const p = PAYMENTS.find(x => x.userId === u.id && x.status === "nepavyko");
-    items.push({ kind: "danger", icon: "card",
+    items.push({ key: "charge-" + u.id, kind: "danger", icon: "card",
       title: `Nepavyko nurašyti: ${u.name}`,
       text: `${p && p.error ? p.error + " · " : ""}pakartotinis bandymas ${A.date(u.sub.retry)}`,
       href: `user.html?id=${u.id}`, cta: "Atidaryti" });
   });
   USERS.filter(u => !u.verified && !u.anonymized).forEach(u => {
-    items.push({ kind: "warn", icon: "mail",
+    items.push({ key: "verify-" + u.id, kind: "warn", icon: "mail",
       title: `Nepatvirtintas el. paštas: ${u.email}`,
       text: `Registravosi ${u.registered} – jei skambins, galite patvirtinti rankiniu būdu`,
       href: `user.html?id=${u.id}`, cta: "Atidaryti" });
   });
-  COUPONS.filter(c => c.status === "nepanaudotas" && c.validUntil <= "2026-12-31").forEach(c => {
-    items.push({ kind: "warn", icon: "ticket",
-      title: `Nepanaudotas kuponas baigia galioti: ${c.code}`,
-      text: `Panaudoti iki ${c.validUntil} · ${c.note}`,
-      href: "coupons.html?status=nepanaudotas", cta: "Peržiūrėti" });
+  /* a series that ends this month and still has unused codes */
+  liveSeries.filter(s => s.to <= "2026-12-31" && couponSeriesUsed(s) < s.count * s.uses).forEach(s => {
+    const left = s.count * s.uses - couponSeriesUsed(s);
+    items.push({ key: "coupon-" + s.id, kind: "warn", icon: "ticket",
+      title: `Kuponų serija baigia galioti: ${s.note}`,
+      text: `Panaudoti iki ${s.to} · liko ${A.plural(left, ["panaudojimas", "panaudojimai", "panaudojimų"])}`,
+      href: `coupons.html?q=${encodeURIComponent(s.note)}`, cta: "Peržiūrėti" });
   });
   AGATA_PLAYLISTS.filter(p => p.status === "juodrastis").forEach(p => {
-    items.push({ kind: "info", icon: "playlist",
+    items.push({ key: "draft-" + p.id, kind: "info", icon: "playlist",
       title: `Juodraštis: ${p.title}`,
       text: `Redagavo ${p.updatedBy} ${A.dateTime(p.updated)} · viešai nematomas`,
       href: `playlist-edit.html?id=${p.id}`, cta: "Tęsti" });
   });
 
-  document.getElementById("attention").innerHTML = items.length ? items.map(i => `
+  /* any admin can dismiss an item: it leaves this list for everyone (the
+     problem itself stays visible on its own page) and the audit log records who */
+  const dismissed = new Set();
+  function renderAttention() {
+    const shown = items.filter(i => !dismissed.has(i.key));
+    document.getElementById("attention").innerHTML = shown.length ? shown.map(i => `
     <li>
       <span class="att-icon att-${i.kind}">${A.icon(i.icon)}</span>
       <div class="att-text"><strong>${A.esc(i.title)}</strong><span>${A.esc(i.text)}</span></div>
       <a class="btn btn-ghost btn-sm" href="${i.href}">${i.cta}</a>
+      <button class="btn-icon btn-sm" type="button" data-dismiss="${i.key}" aria-label="Pašalinti iš sąrašo: ${A.esc(i.title)}" title="Pašalinti iš sąrašo">${A.icon("x")}</button>
     </li>`).join("") : `<li><span class="muted">Viskas tvarkoje – laukiančių užduočių nėra.</span></li>`;
+  }
+  document.getElementById("attention").addEventListener("click", e => {
+    const b = e.target.closest("[data-dismiss]"); if (!b) return;
+    const i = items.find(x => x.key === b.dataset.dismiss);
+    dismissed.add(i.key);
+    AUDIT.unshift({ time: A.nowStamp(), admin: ADMIN.name, action: "Pašalino pranešimą „Reikia dėmesio“", object: "pranesimas", target: i.title, targetHref: i.href, from: null, to: null, reason: null });
+    renderAttention();
+    const next = document.querySelector("#attention [data-dismiss]");
+    (next || document.getElementById("att-title")).focus();
+    A.toast("Pranešimas pašalintas iš sąrašo", { audit: true });
+  });
+  renderAttention();
 
   /* ---- month-end report ---- */
   const r = STAT_REPORTS[0];
@@ -203,12 +212,6 @@
     <p>Sugeneruota ${A.dateTime(r.generated)} · ${A.fmtInt(r.listens)} įskaitytų perklausų, ${A.fmtInt(r.rows)} eilučių. Laikotarpis uždarytas – skaičiai nebesikeis.</p>
     <a class="btn btn-primary btn-sm" href="stats.html">${A.icon("download")} Atsisiųsti ataskaitą</a>`;
 
-  /* ---- recent audit ---- */
-  document.getElementById("recent").innerHTML = AUDIT.slice(0, 5).map(a => `
-    <li>
-      <span class="when">${A.dateTime(a.time)}</span>
-      <span><span class="who">${A.esc(a.admin)}</span> · ${A.esc(a.action)}${a.target && a.target !== "—" ? `: ${a.targetHref ? `<a class="link" href="${a.targetHref}">${A.esc(a.target)}</a>` : A.esc(a.target)}` : ""}</span>
-    </li>`).join("");
 </script>
 </body>
 </html>

@@ -264,7 +264,7 @@
   else if (isNew) tracks = [];
   else if (src.tracks.length) tracks = [...src.tracks, ...(demoInject[src.id] || [])];
   else if (src.trackCount) {
-    const pool = CATALOG_TRACKS.filter(t => !t.restricted);
+    const pool = CATALOG_TRACKS.filter(t => !trackPlayOff(t));
     const off = ((src.tone || 1) * 5) % pool.length;
     tracks = Array.from({ length: Math.min(src.trackCount, DEMO_ROWS) }, (_, i) => pool[(off + i) % pool.length].id);
     sampled = true;
@@ -382,15 +382,15 @@
 
   /* the play button as listeners see it: greyed out when the rights holder
      switched listening off. No reason is shown on the public site. */
-  const PLAY_OFF = "Klausytis negalima – teisių turėtojas mano.agata.lt išjungė klausymą. Kūrinys lieka matomas ir randamas paieškoje.";
-  const playMark = t => t.restricted
+  const PLAY_OFF = "Klausytis negalima – teisių turėtojas mano.agata.lt išjungė klausymą arba administratorius užrakino kūrinį (Muzika). Kūrinys lieka grojaraštyje, pažymėtas.";
+  const playMark = t => trackPlayOff(t)
     ? `<span class="play-mark is-off" title="${PLAY_OFF}" role="img" aria-label="${PLAY_OFF}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></span>`
     : `<span class="play-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span>`;
 
   /* who will not hear what – shown only when anyone may listen */
   function reach() {
     const ts = state.tracks.map(trackById);
-    return { off: ts.filter(t => t.restricted).length, adult: ts.filter(t => t.explicit && !t.restricted).length };
+    return { off: ts.filter(trackPlayOff).length, adult: ts.filter(t => t.explicit && !trackPlayOff(t)).length };
   }
   function reachText(r) {
     const parts = [];
@@ -413,7 +413,7 @@
 
   function renderTracks(focusSel) {
     const n = state.tracks.length;
-    const restricted = state.tracks.filter(id => trackById(id).restricted).length;
+    const restricted = state.tracks.filter(id => trackPlayOff(trackById(id))).length;
     $("track-rows").innerHTML = state.tracks.map((id, i) => {
       const t = trackById(id);
       return `
@@ -425,8 +425,8 @@
             <span class="cell-thumb">${t.cover ? `<img src="${t.cover}" alt="" width="40" height="40">` : `<span class="type-cover tone-${(i % 6) + 1}"><span></span></span>`}</span>
             <div style="min-width:0">
               <span class="t-title"><span class="cell-main">${A.esc(t.title)}</span>${t.explicit ? '<span class="badge badge-18" title="Jaunesniems nei 18 m. negrojama">18+</span>' : ""}</span>
-              <span class="cell-sub">${A.esc(t.artist)}${t.restricted ? ' · <span class="restricted-note">klausytis negalima</span>' : ""}</span>
-              <span class="id-line"><abbr title="mano.agata.lt ID">AGATA</abbr> ${A.esc(t.agataId)} · <abbr title="Pakartot ID">PKT</abbr> ${A.esc(t.pkId)}</span>
+              <span class="cell-sub">${A.esc(t.artist)}${trackPlayOff(t) ? ' · <span class="restricted-note">klausytis negalima</span>' : ""}</span>
+              <span class="id-line">${A.esc(trackIdLine(t))}</span>
             </div>
           </div>
         </td>
@@ -477,7 +477,7 @@
   function matches() {
     const term = fold($("s-q").value.trim());
     if (term.length < 2) return null;
-    return CATALOG_TRACKS.filter(t => fold(`${t.title} ${t.artist} ${t.album} ${t.agataId} ${t.pkId}`).includes(term));
+    return CATALOG_TRACKS.filter(t => fold(`${t.title} ${t.artist} ${t.album} ${t.agataId || ""} ${t.pkId}`).includes(term));
   }
 
   function renderResults() {
@@ -494,7 +494,7 @@
         <div style="min-width:0">
           <div class="result-title"><span>${A.esc(t.title)}</span>${t.explicit ? '<span class="badge badge-18">18+</span>' : ""}</div>
           <div class="result-sub">${A.esc(t.artist)} · ${t.release}: ${A.esc(t.album)} · ${t.year} · ${t.dur}</div>
-          <div class="result-sub">${t.restricted ? `<span title="${PLAY_OFF}">Klausytis negalima</span> · ` : ""}<abbr title="mano.agata.lt ID">AGATA</abbr> ${A.esc(t.agataId)} · <abbr title="Pakartot ID">PKT</abbr> ${A.esc(t.pkId)}</div>
+          <div class="result-sub">${trackPlayOff(t) ? `<span title="${PLAY_OFF}">Klausytis negalima</span> · ` : ""}${A.esc(trackIdLine(t))}</div>
         </div>
         ${added
             ? `<button class="btn btn-quiet btn-sm btn-added" type="button" disabled aria-label="Jau pridėta: ${A.esc(t.title)}">${A.icon("check")} Pridėta</button>`
@@ -565,7 +565,7 @@
     if (b.id === "b-pub") {
       if (!validate(true)) return;
       const n = state.tracks.length;
-      const off = state.tracks.filter(id => trackById(id).restricted).length;
+      const off = state.tracks.filter(id => trackPlayOff(trackById(id))).length;
       const parts = state.openToAll ? reachText(reach()) : [];
       A.confirmAction({
         title: "Paskelbti grojaraštį?",

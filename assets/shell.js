@@ -248,7 +248,37 @@ function libraryItems() {
         <a href="mailto:pagalba@pakartot.lt">pagalba@pakartot.lt</a>
       </div>
       <div class="footer-meta">© 2026 Pakartot.lt · Administruoja AGATA, Lietuvos gretutinių teisių asociacija</div>
-    </footer>`,
+    </footer>
+    <!-- 2026-12-17: an always-visible "report an error" bubble; sends the page
+         link and a comment to AGATA (simplest version, to be improved later) -->
+    <button type="button" class="report-fab js-report-error" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4h12l-1.5 4L16 12H4"/></svg>
+      <span>Praneškite apie klaidą</span>
+    </button>
+    <div class="modal-overlay" id="modal-report" inert aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="report-title">
+        <div class="modal-head">
+          <h2 class="modal-title" id="report-title">Praneškite apie klaidą</h2>
+          <button class="btn-icon btn-sm" type="button" data-close-modal aria-label="Uždaryti">${ICONS.close}</button>
+        </div>
+        <form class="modal-body" id="report-form" novalidate>
+          <p class="field-hint">Neteisinga kūrinių tvarka, pavadinimas, trūkstamas kūrinys ar kita klaida – parašykite, ir AGATA patikrins.</p>
+          <div class="field">
+            <label for="report-page">Puslapis</label>
+            <input class="input" id="report-page" readonly>
+          </div>
+          <div class="field">
+            <label for="report-text">Kas negerai?</label>
+            <textarea class="input" id="report-text" rows="4" maxlength="2000" aria-describedby="report-err" style="height:auto;padding-top:10px"></textarea>
+            <p class="field-error" id="report-err" hidden>Parašykite, ką pastebėjote.</p>
+          </div>
+          <div class="modal-actions">
+            <button type="submit" class="btn btn-primary btn-block">Siųsti</button>
+            <button type="button" class="btn btn-secondary btn-block" data-close-modal>Atšaukti</button>
+          </div>
+        </form>
+      </div>
+    </div>`,
 
     player: `
     <a class="guest-banner" data-roles="lankytojas" href="register.html">
@@ -256,7 +286,7 @@ function libraryItems() {
         <strong>Pakartot.lt tik 4,99 € metams</strong>
         <span>Net mažiausia investicija atsiperka.<br>Prisidėk prie lietuviškos muzikos augimo</span>
       </span>
-      <span class="btn btn-white btn-sm">Registruotis nemokamai</span>
+      <span class="btn btn-white btn-sm">Registruotis</span>
     </a>
     <div id="player-live-region" class="sr-only" aria-live="polite"></div>
     <!-- Apple Music-style floating bar. Appears only once something plays
@@ -378,7 +408,7 @@ function libraryItems() {
         <div class="modal-body" id="paywall-body"></div>
         <div class="modal-actions" data-gate-actions="signin">
           <a href="login.html" class="btn btn-primary btn-block">Prisijungti</a>
-          <a href="register.html" class="btn btn-secondary btn-block">Registruotis nemokamai</a>
+          <a href="register.html" class="btn btn-secondary btn-block">Registruotis</a>
         </div>
         <div class="modal-actions" data-gate-actions="subscribe">
           <a href="subscription.html" class="btn btn-primary btn-block" data-subscribe-link="">Įsigyti prenumeratą — 4,99 € / metams</a>

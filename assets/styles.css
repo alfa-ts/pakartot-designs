@@ -2278,3 +2278,20 @@ body:not([data-role="pro"]) .btn-download, body:not([data-role="pro"]) .download
   .select-bar { bottom: calc(var(--tabbar-h) + var(--player-h-mobile) + 8px); border-radius: var(--radius-md); flex-wrap: wrap; padding: 10px 12px; }
   .select-count { flex-basis: 100%; }
 }
+
+/* "report an error" bubble (2026-12-17), on every page; kept clear of the
+   player bar, the guest banner and the phone tab bar */
+.report-fab {
+  position: fixed; right: 16px; bottom: 16px; z-index: 60;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px;
+  border: 1px solid var(--border-strong, rgba(255,255,255,.2)); border-radius: var(--radius-pill);
+  background: var(--surface-2, #1c1c22); color: var(--fg); font: inherit; font-size: var(--text-small); cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.report-fab:hover { background: var(--surface-3, #26262e); }
+.report-fab svg { width: 16px; height: 16px; }
+@media (min-width: 768px) { body[data-role="lankytojas"] .report-fab { bottom: calc(var(--player-h) + 16px); } }
+@media (max-width: 767px) {
+  .report-fab, body[data-role="lankytojas"] .report-fab { bottom: calc(var(--tabbar-h) + var(--player-h-mobile) + 16px); padding: 0; width: 44px; height: 44px; justify-content: center; }
+  .report-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
