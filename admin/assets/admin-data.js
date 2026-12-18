@@ -199,8 +199,8 @@ USERS.forEach(u => { if (u.sub.status === "migracija") u.sub.status = "aktyvi"; 
 
 /* ----------------------------------------------------------------------------
    Payments (AD-08). The payment provider's reference only — never card data.
-   The provider changes from Paysera to SEB (2026-12-17), so the designs say
-   "mokėjimų sistema" and the field is the neutral `payRef`.
+   The provider is SEB (2026-12-17); screens say "mokėjimų sistema" and the
+   field is the neutral `payRef`.
    ------------------------------------------------------------------------- */
 const PAYMENT_LABELS = { apmoketa: "Apmokėta", nepavyko: "Nepavyko", grazinta: "Grąžinta", laukiama: "Laukiama" };
 const PAYMENT_TYPES = { pirkimas: "Pirkimas", pratesimas: "Automatinis pratęsimas", bandymas: "Pakartotinis bandymas" };

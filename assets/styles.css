@@ -1636,7 +1636,7 @@ footer.site-footer {
    class and the gate silently stops hiding anything */
 .vh-helper { display: none !important; }
 /* the `hidden` attribute loses to any author `display` rule (e.g. .pay-pending's
-   display:flex kept "Laukiama patvirtinimo iš Paysera…" on screen before and
+   display:flex kept "Laukiama mokėjimo patvirtinimo…" on screen before and
    after payment); make it win everywhere */
 [hidden] { display: none !important; }
 
