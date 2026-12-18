@@ -375,7 +375,7 @@
   }
 
   /* ---------------- refund (AD-08) ----------------
-     The money goes back in Paysera self-service; this only records it. Access
+     The money goes back in the payment provider's self-service; this only records it. Access
      after the refund is an explicit choice with no default: the most common
      refund (a double charge) keeps access, and ending it is the red button. */
 
@@ -398,10 +398,10 @@
           <button class="btn-icon btn-sm" type="button" data-close-modal aria-label="Uždaryti">${icon("x")}</button>
         </div>
         <form class="modal-body" novalidate>
-          <div class="callout callout-warn">${icon("alert")}<div><strong>Pirmiausia grąžinkite pinigus Paysera savitarnoje.</strong> Čia tik pažymima, kad grąžinimas atliktas – sistema pinigų nesiunčia.</div></div>
+          <div class="callout callout-warn">${icon("alert")}<div><strong>Pirmiausia grąžinkite pinigus mokėjimų sistemos savitarnoje.</strong> Čia tik pažymima, kad grąžinimas atliktas – sistema pinigų nesiunčia.</div></div>
           <div class="kv">
             ${o.showUser ? `<div class="kv-row"><span class="kv-label">Naudotojas</span><span class="kv-value">${esc(u.name)}<span class="cell-sub">${esc(u.email)}</span></span></div>` : ""}
-            <div class="kv-row"><span class="kv-label">Mokėjimas</span><span class="kv-value mono">${esc(p.paysera)}</span></div>
+            <div class="kv-row"><span class="kv-label">Mokėjimas</span><span class="kv-value mono">${esc(p.payRef)}</span></div>
             <div class="kv-row"><span class="kv-label">Data ir suma</span><span class="kv-value tabular">${dateTime(p.date)} · ${money(p.amount)}</span></div>
           </div>
           <div class="field-row">
@@ -411,8 +411,8 @@
               <span class="field-hint" id="refund-amount-hint">Dalinę sumą apskaičiuokite rankiniu būdu.</span>
             </div>
             <div class="field">
-              <label for="refund-ref">Paysera grąžinimo nr.</label>
-              <input class="input mono" id="refund-ref" placeholder="PSR-R-…">
+              <label for="refund-ref">Grąžinimo nr. mokėjimų sistemoje</label>
+              <input class="input mono" id="refund-ref" placeholder="MOK-R-…">
             </div>
           </div>
           ${canEnd ? `
@@ -472,7 +472,7 @@
       const time = nowStamp();
       p.status = "grazinta";
       p.refund = { amount: amt, date: time.slice(0, 10), by: ADMIN.name, reason, ref: ov.querySelector("#refund-ref").value.trim() || "—", access: c };
-      AUDIT.unshift({ time, admin: ADMIN.name, action: "Pažymėjo mokėjimą grąžintu", object: "mokejimas", target: `${p.paysera} · ${u.email}`, targetHref: `user.html?id=${u.id}`, from: "Apmokėta", to: `Grąžinta ${money(amt)} · ${ACCESS_TEXT[c]}`, reason });
+      AUDIT.unshift({ time, admin: ADMIN.name, action: "Pažymėjo mokėjimą grąžintu", object: "mokejimas", target: `${p.payRef} · ${u.email}`, targetHref: `user.html?id=${u.id}`, from: "Apmokėta", to: `Grąžinta ${money(amt)} · ${ACCESS_TEXT[c]}`, reason });
       if (c === "end") {
         const from = SUB_LABELS[u.sub.status];
         u.sub.status = "pasibaigusi"; u.sub.autoRenew = false; u.sub.nextCharge = null; u.sub.until = time.slice(0, 10);
@@ -481,7 +481,7 @@
       }
       if (onDone) onDone(c);
       closeModal(ov);
-      toast(`Mokėjimas pažymėtas grąžintu · ${ACCESS_TEXT[c]}`, { audit: true, href: `audit.html?q=${encodeURIComponent(p.paysera)}` });
+      toast(`Mokėjimas pažymėtas grąžintu · ${ACCESS_TEXT[c]}`, { audit: true, href: `audit.html?q=${encodeURIComponent(p.payRef)}` });
     });
     openModal(ov);
   }

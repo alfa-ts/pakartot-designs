@@ -331,28 +331,28 @@
     const failed = s.status === "nepavyko" ? list.find(p => p.status === "nepavyko") : null;
     el.innerHTML = `
       <div class="panel-head">
-        <div><h2 id="pay-title">Buvo nuskaičiuota?</h2><p class="panel-sub">Paysera mokėjimai. Pinigai grąžinami Paysera savitarnoje, čia tik pažymima.</p></div>
+        <div><h2 id="pay-title">Buvo nuskaičiuota?</h2><p class="panel-sub">Mokėjimai. Pinigai grąžinami mokėjimų sistemos savitarnoje, čia tik pažymima.</p></div>
       </div>
       ${failed ? `<div class="callout callout-danger pay-callout">${A.icon("alert")}<div><strong>Automatinis nurašymas nepavyko ${A.date(failed.date)}${failed.error ? ` – ${A.esc(failed.error)}` : ""}.</strong><br>
         Naudotojui išsiųstas laiškas. Pakartotinis bandymas ${A.date(s.retry)} (po 3 dienų) – vienintelis. Jei nepavyks, daugiau nebebandoma: prenumerata baigsis, naudotojas taps Registruotu ir gaus laišką su nuoroda atnaujinti kortelę.</div></div>` : ""}
       ${list.length ? `
       <div class="table-wrap">
         <table class="data-table">
-          <thead><tr><th scope="col">Data</th><th scope="col">Tipas</th><th scope="col" class="num">Suma</th><th scope="col">Būsena</th><th scope="col">Paysera nr.</th><th scope="col" class="col-actions"><span class="sr-only">Veiksmai</span></th></tr></thead>
+          <thead><tr><th scope="col">Data</th><th scope="col">Tipas</th><th scope="col" class="num">Suma</th><th scope="col">Būsena</th><th scope="col">Mokėjimo nr.</th><th scope="col" class="col-actions"><span class="sr-only">Veiksmai</span></th></tr></thead>
           <tbody>${list.map(p => `
             <tr>
               <td class="tabular nowrap">${A.dateTime(p.date)}</td>
               <td>${PAYMENT_TYPES[p.type]}${p.error ? `<span class="cell-sub text-danger">${A.esc(p.error)}</span>` : ""}${p.refund ? `<span class="cell-sub">${A.refundNote(p)}</span>` : ""}</td>
               <td class="num">${p.refund ? `<s class="muted-2">${A.money(p.amount)}</s>` : A.money(p.amount)}</td>
               <td>${A.paymentBadge(p.status)}</td>
-              <td class="mono nowrap">${p.paysera}${p.refund ? `<span class="cell-sub mono">${A.esc(p.refund.ref)}</span>` : ""}</td>
-              <td class="col-actions">${p.status === "apmoketa" && !isAnon ? `<button class="btn btn-quiet btn-sm" type="button" data-refund="${p.id}" id="refund-${p.id}" aria-label="Pažymėti grąžintu: ${p.paysera}">${A.icon("undo")} Pažymėti grąžintu</button>` : ""}</td>
+              <td class="mono nowrap">${p.payRef}${p.refund ? `<span class="cell-sub mono">${A.esc(p.refund.ref)}</span>` : ""}</td>
+              <td class="col-actions">${p.status === "apmoketa" && !isAnon ? `<button class="btn btn-quiet btn-sm" type="button" data-refund="${p.id}" id="refund-${p.id}" aria-label="Pažymėti grąžintu: ${p.payRef}">${A.icon("undo")} Pažymėti grąžintu</button>` : ""}</td>
             </tr>`).join("")}
           </tbody>
         </table>
       </div>
       ${all.length > PAY_PREVIEW ? `<div style="padding:10px 22px 0"><button class="btn btn-quiet btn-sm" type="button" id="pay-more" aria-expanded="${payAll}">${payAll ? "Rodyti tik naujausius" : `Rodyti visus mokėjimus (${all.length})`}</button></div>` : ""}
-      <div class="table-foot"><span>Mokėjimo būdas: ${s.card ? A.esc(s.card) : "kortelė neišsaugota"}</span><span>Kortelės duomenys saugomi tik Paysera</span></div>`
+      <div class="table-foot"><span>Mokėjimo būdas: ${s.card ? A.esc(s.card) : "kortelė neišsaugota"}</span><span>Kortelės duomenys saugomi tik mokėjimų sistemoje</span></div>`
       : `<div class="empty" style="padding:8px 22px 24px;align-items:flex-start;text-align:left"><span>Mokėjimų nėra – naudotojas dar nieko nepirko.</span></div>`}`;
   }
   document.getElementById("pay-panel").addEventListener("click", e => {
@@ -628,7 +628,7 @@
 
     document.getElementById("end-sub").addEventListener("click", () => A.confirmAction({
       title: "Nutraukti prenumeratą dabar?",
-      body: `<p>Klausymo prieiga bus panaikinta per 1 val., automatinis pratęsimas išjungtas. Naudotojas taps ${u.role === "pro" ? "Klausytoju PRO be prenumeratos" : "Registruotu"}.</p><p class="muted">Pinigai automatiškai negrąžinami – jei reikia, grąžinkite Paysera savitarnoje ir pažymėkite mokėjimą skiltyje „Buvo nuskaičiuota?“.</p>`,
+      body: `<p>Klausymo prieiga bus panaikinta per 1 val., automatinis pratęsimas išjungtas. Naudotojas taps ${u.role === "pro" ? "Klausytoju PRO be prenumeratos" : "Registruotu"}.</p><p class="muted">Pinigai automatiškai negrąžinami – jei reikia, grąžinkite mokėjimų sistemos savitarnoje ir pažymėkite mokėjimą skiltyje „Buvo nuskaičiuota?“.</p>`,
       reason: true, danger: true, confirmLabel: "Nutraukti prenumeratą",
       onConfirm: reason => {
         const from = SUB_LABELS[s.status];

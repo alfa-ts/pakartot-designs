@@ -42,7 +42,7 @@ const SUB_LABELS = {
 
 /* one line per state: the legend on the user card and the badge tooltip */
 const SUB_HELP = {
-  aktyvi: "Apmokėta per Paysera. Klauso; pratęsiama automatiškai, jei pratęsimas įjungtas.",
+  aktyvi: "Apmokėta per mokėjimų sistemą. Klauso; pratęsiama automatiškai, jei pratęsimas įjungtas.",
   kuponas: "Suteikta kuponu. Klauso iki pabaigos datos; automatiškai nepratęsiama.",
   rankine: "Suteikė administratorius be mokėjimo. Klauso iki pabaigos datos.",
   atsaukta: "Automatinis pratęsimas išjungtas. Klauso iki pabaigos datos, po to – Registruotas.",
@@ -73,7 +73,7 @@ const TOTALS = {
 
 /* where the current period came from */
 const SUB_SOURCE = {
-  paysera: "Paysera mokėjimas",
+  kortele: "Mokėjimas kortele",
   kuponas: "Kuponas",
   rankinis: "Suteikė administratorius",
   migracija: "Perkelta iš seno Pakartot.lt",
@@ -86,13 +86,13 @@ const USERS = [
   {
     id: "u1001", name: "Kristina Vaitkutė", email: "kristina.v@example.lt", role: "klausytojas", tone: 1,
     verified: true, registered: "2025-03-14", lastLogin: "2026-12-07 21:14", methods: ["El. paštas", "Google"], birth: "1991-06-02",
-    sub: { status: "aktyvi", source: "paysera", until: "2027-03-14", nextCharge: "2027-03-14", autoRenew: true, card: "Mastercard •••• 4471" },
+    sub: { status: "aktyvi", source: "kortele", until: "2027-03-14", nextCharge: "2027-03-14", autoRenew: true, card: "Mastercard •••• 4471" },
     playlists: 14, marketing: true,
   },
   {
     id: "u1002", name: "Mindaugas Rimkus", email: "m.rimkus@radijas-zip.lt", role: "pro", tone: 2,
     verified: true, registered: "2019-09-02", lastLogin: "2026-12-08 08:02", methods: ["El. paštas"], birth: "1984-11-19",
-    sub: { status: "aktyvi", source: "paysera", until: "2027-09-02", nextCharge: "2027-09-02", autoRenew: true, card: "Visa •••• 0932" },
+    sub: { status: "aktyvi", source: "kortele", until: "2027-09-02", nextCharge: "2027-09-02", autoRenew: true, card: "Visa •••• 0932" },
     playlists: 3, marketing: false, proSince: "2026-11-30", proReason: "Radijo stotis „ZIP FM“, AGATA sutartis Nr. 2026/118",
   },
   {
@@ -104,7 +104,7 @@ const USERS = [
   {
     id: "u1004", name: "Paulius Grigas", email: "paulius.grigas@inbox.lt", role: "klausytojas", tone: 4,
     verified: true, registered: "2024-12-10", lastLogin: "2026-12-02 11:05", methods: ["El. paštas"], birth: "1999-08-08",
-    sub: { status: "nepavyko", source: "paysera", until: "2026-12-10", nextCharge: "2026-12-11", autoRenew: true, card: "Visa •••• 2210", retry: "2026-12-11" },
+    sub: { status: "nepavyko", source: "kortele", until: "2026-12-10", nextCharge: "2026-12-11", autoRenew: true, card: "Visa •••• 2210", retry: "2026-12-11" },
     playlists: 6, marketing: false,
   },
   {
@@ -128,13 +128,13 @@ const USERS = [
   {
     id: "u1008", name: "Andrius Valančius", email: "andrius.valancius@example.lt", role: "klausytojas", tone: 2,
     verified: true, registered: "2023-01-30", lastLogin: "2026-11-29 22:47", methods: ["El. paštas", "Google"], birth: "1988-05-12",
-    sub: { status: "atsaukta", source: "paysera", until: "2027-01-30", nextCharge: null, autoRenew: false, card: "Visa •••• 7788" },
+    sub: { status: "atsaukta", source: "kortele", until: "2027-01-30", nextCharge: null, autoRenew: false, card: "Visa •••• 7788" },
     playlists: 9, marketing: false,
   },
   {
     id: "u1009", name: "Laura Žukauskė", email: "laura.zuk@example.lt", role: "registruotas", tone: 3,
     verified: true, registered: "2022-07-04", lastLogin: "2026-11-02 18:10", methods: ["El. paštas"], birth: "1995-12-24",
-    sub: { status: "pasibaigusi", source: "paysera", until: "2026-11-02", nextCharge: null, autoRenew: false },
+    sub: { status: "pasibaigusi", source: "kortele", until: "2026-11-02", nextCharge: null, autoRenew: false },
     playlists: 12, marketing: true,
   },
   {
@@ -158,19 +158,19 @@ const USERS = [
   {
     id: "u1013", name: "Monika Jankauskaitė", email: "monika.jank@example.lt", role: "klausytojas", tone: 5,
     verified: true, registered: "2026-06-19", lastLogin: "2026-12-04 17:16", methods: ["Google"], birth: "2001-01-01",
-    sub: { status: "aktyvi", source: "paysera", until: "2027-06-19", nextCharge: "2027-06-19", autoRenew: true, card: "Mastercard •••• 1904" },
+    sub: { status: "aktyvi", source: "kortele", until: "2027-06-19", nextCharge: "2027-06-19", autoRenew: true, card: "Mastercard •••• 1904" },
     playlists: 2, marketing: false,
   },
   {
     id: "u1014", name: "Vytautas Navickas", email: "vnavickas@pukas.lt", role: "pro", tone: 6,
     verified: true, registered: "2018-03-03", lastLogin: "2026-12-08 06:58", methods: ["El. paštas"], birth: "1969-04-04",
-    sub: { status: "aktyvi", source: "paysera", until: "2027-03-03", nextCharge: "2027-03-03", autoRenew: true, card: "Visa •••• 5560" },
+    sub: { status: "aktyvi", source: "kortele", until: "2027-03-03", nextCharge: "2027-03-03", autoRenew: true, card: "Visa •••• 5560" },
     playlists: 7, marketing: false, proSince: "2026-11-30", proReason: "Radijo stotis „Pūkas“, migracija pagal AGATA PRO sąrašą",
   },
   {
     id: "u1015", name: "Agnė Butkutė", email: "agne.butkute@example.lt", role: "klausytojas", tone: 1,
     verified: true, registered: "2025-12-12", lastLogin: "2026-12-08 08:30", methods: ["El. paštas"], birth: "1997-07-17",
-    sub: { status: "aktyvi", source: "paysera", until: "2026-12-12", nextCharge: "2026-12-12", autoRenew: true, card: "Visa •••• 3011", reminderSent: "2026-11-28" },
+    sub: { status: "aktyvi", source: "kortele", until: "2026-12-12", nextCharge: "2026-12-12", autoRenew: true, card: "Visa •••• 3011", reminderSent: "2026-11-28" },
     playlists: 5, marketing: true,
   },
   {
@@ -182,7 +182,7 @@ const USERS = [
   {
     id: "u1017", name: "Rasa Lukošienė", email: "rasa.lukosiene@example.lt", role: "klausytojas", tone: 3,
     verified: true, registered: "2026-12-03", lastLogin: "2026-12-07 20:20", methods: ["El. paštas"], birth: "1990-02-14",
-    sub: { status: "aktyvi", source: "paysera", until: "2027-12-03", nextCharge: "2027-12-03", autoRenew: true, card: "Mastercard •••• 8820" },
+    sub: { status: "aktyvi", source: "kortele", until: "2027-12-03", nextCharge: "2027-12-03", autoRenew: true, card: "Mastercard •••• 8820" },
     playlists: 1, marketing: true,
   },
   {
@@ -198,30 +198,32 @@ const USERS = [
 USERS.forEach(u => { if (u.sub.status === "migracija") u.sub.status = "aktyvi"; });
 
 /* ----------------------------------------------------------------------------
-   Payments (AD-08). Paysera reference only — never card data.
+   Payments (AD-08). The payment provider's reference only — never card data.
+   The provider changes from Paysera to SEB (2026-12-17), so the designs say
+   "mokėjimų sistema" and the field is the neutral `payRef`.
    ------------------------------------------------------------------------- */
 const PAYMENT_LABELS = { apmoketa: "Apmokėta", nepavyko: "Nepavyko", grazinta: "Grąžinta", laukiama: "Laukiama" };
 const PAYMENT_TYPES = { pirkimas: "Pirkimas", pratesimas: "Automatinis pratęsimas", bandymas: "Pakartotinis bandymas" };
 
 const PAYMENTS = [
-  { id: "p9021", userId: "u1017", date: "2026-12-03 10:41", amount: 4.99, status: "apmoketa", type: "pirkimas", paysera: "PSR-58301942" },
-  { id: "p9020", userId: "u1004", date: "2026-12-08 03:00", amount: 4.99, status: "nepavyko", type: "pratesimas", paysera: "PSR-58301877", error: "Nepakanka lėšų (51)" },
-  { id: "p9019", userId: "u1013", date: "2026-11-30 18:22", amount: 4.99, status: "grazinta", type: "pirkimas", paysera: "PSR-58299310", refund: { amount: 4.99, date: "2026-12-01", by: "Rūta Jonaitienė", reason: "Dvigubas mokėjimas – grąžinta Paysera savitarnoje", ref: "PSR-R-11204" } },
-  { id: "p9018", userId: "u1013", date: "2026-06-19 09:05", amount: 4.99, status: "apmoketa", type: "pirkimas", paysera: "PSR-55110092" },
-  { id: "p9017", userId: "u1001", date: "2026-03-14 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-52018840" },
-  { id: "p9016", userId: "u1001", date: "2025-03-14 12:17", amount: 4.99, status: "apmoketa", type: "pirkimas", paysera: "PSR-47110223" },
+  { id: "p9021", userId: "u1017", date: "2026-12-03 10:41", amount: 4.99, status: "apmoketa", type: "pirkimas", payRef: "MOK-58301942" },
+  { id: "p9020", userId: "u1004", date: "2026-12-08 03:00", amount: 4.99, status: "nepavyko", type: "pratesimas", payRef: "MOK-58301877", error: "Nepakanka lėšų (51)" },
+  { id: "p9019", userId: "u1013", date: "2026-11-30 18:22", amount: 4.99, status: "grazinta", type: "pirkimas", payRef: "MOK-58299310", refund: { amount: 4.99, date: "2026-12-01", by: "Rūta Jonaitienė", reason: "Dvigubas mokėjimas – grąžinta mokėjimų sistemos savitarnoje", ref: "MOK-R-11204" } },
+  { id: "p9018", userId: "u1013", date: "2026-06-19 09:05", amount: 4.99, status: "apmoketa", type: "pirkimas", payRef: "MOK-55110092" },
+  { id: "p9017", userId: "u1001", date: "2026-03-14 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", payRef: "MOK-52018840" },
+  { id: "p9016", userId: "u1001", date: "2025-03-14 12:17", amount: 4.99, status: "apmoketa", type: "pirkimas", payRef: "MOK-47110223" },
   /* older history of a long-time user (old system), to show the collapsed list */
-  { id: "p9015", userId: "u1001", date: "2024-03-14 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-39820117" },
-  { id: "p9014", userId: "u1001", date: "2023-03-17 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-31175402" },
-  { id: "p9013", userId: "u1001", date: "2023-03-14 03:00", amount: 4.99, status: "nepavyko", type: "pratesimas", paysera: "PSR-31160958", error: "Nepakanka lėšų" },
-  { id: "p9012", userId: "u1001", date: "2022-03-14 18:41", amount: 4.99, status: "apmoketa", type: "pirkimas", paysera: "PSR-24409311" },
-  { id: "p9015", userId: "u1002", date: "2026-09-02 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-56620017" },
-  { id: "p9014", userId: "u1008", date: "2026-01-30 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-51200981" },
-  { id: "p9013", userId: "u1014", date: "2026-03-03 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", paysera: "PSR-51880420" },
-  { id: "p9012", userId: "u1015", date: "2025-12-12 20:44", amount: 4.99, status: "apmoketa", type: "pirkimas", paysera: "PSR-50013377" },
-  { id: "p9011", userId: "u1009", date: "2026-11-02 03:00", amount: 4.99, status: "nepavyko", type: "pratesimas", paysera: "PSR-57920011", error: "Kortelės galiojimas pasibaigęs (54)" },
-  { id: "p9010", userId: "u1009", date: "2026-11-05 03:00", amount: 4.99, status: "nepavyko", type: "bandymas", paysera: "PSR-57950146", error: "Kortelės galiojimas pasibaigęs (54)" },
-  { id: "p9009", userId: "u1004", date: "2025-12-10 15:30", amount: 4.99, status: "apmoketa", type: "pirkimas", paysera: "PSR-49990012" },
+  { id: "p9015", userId: "u1001", date: "2024-03-14 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", payRef: "MOK-39820117" },
+  { id: "p9014", userId: "u1001", date: "2023-03-17 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", payRef: "MOK-31175402" },
+  { id: "p9013", userId: "u1001", date: "2023-03-14 03:00", amount: 4.99, status: "nepavyko", type: "pratesimas", payRef: "MOK-31160958", error: "Nepakanka lėšų" },
+  { id: "p9012", userId: "u1001", date: "2022-03-14 18:41", amount: 4.99, status: "apmoketa", type: "pirkimas", payRef: "MOK-24409311" },
+  { id: "p9015", userId: "u1002", date: "2026-09-02 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", payRef: "MOK-56620017" },
+  { id: "p9014", userId: "u1008", date: "2026-01-30 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", payRef: "MOK-51200981" },
+  { id: "p9013", userId: "u1014", date: "2026-03-03 03:00", amount: 4.99, status: "apmoketa", type: "pratesimas", payRef: "MOK-51880420" },
+  { id: "p9012", userId: "u1015", date: "2025-12-12 20:44", amount: 4.99, status: "apmoketa", type: "pirkimas", payRef: "MOK-50013377" },
+  { id: "p9011", userId: "u1009", date: "2026-11-02 03:00", amount: 4.99, status: "nepavyko", type: "pratesimas", payRef: "MOK-57920011", error: "Kortelės galiojimas pasibaigęs (54)" },
+  { id: "p9010", userId: "u1009", date: "2026-11-05 03:00", amount: 4.99, status: "nepavyko", type: "bandymas", payRef: "MOK-57950146", error: "Kortelės galiojimas pasibaigęs (54)" },
+  { id: "p9009", userId: "u1004", date: "2025-12-10 15:30", amount: 4.99, status: "apmoketa", type: "pirkimas", payRef: "MOK-49990012" },
 ];
 
 /* ----------------------------------------------------------------------------
@@ -423,6 +425,20 @@ const USER_PLAYLISTS = [
    {kaina} is filled from the price setting, so changing the price never needs a
    copy edit. Button texts are fixed: "Registruotis" (never "nemokamai"),
    "Įsigyti prenumeratą", "Įvesti kuponą". */
+/* 2026-12-17: an extra banner the admin can add (e.g. AGATA's own event) and
+   the subscription text that subscription.html shows. Both are edited on
+   homepage.html; the price itself stays in SETTINGS.price. */
+const HOME_PROMO = {
+  enabled: false, audience: "visi", title: "", text: "", cta: "", url: "", from: "", to: "",
+  updated: "2026-12-01 10:00", updatedBy: "Rūta Jonaitienė",
+};
+const SUB_PAGE = {
+  eyebrow: "Klausytojo prenumerata",
+  benefits: ["Klausymas be apribojimų, visas katalogas", "AGATA kuruoti ir asmeniniai grojaraščiai", "Veikia telefone ir kompiuteryje"],
+  note: "Atsinaujina automatiškai kasmet, kol neatšaukiama paskyroje. Kainą galima keisti tik su išankstiniu pranešimu naudotojams.",
+  updated: "2026-10-20 11:30", updatedBy: "Rūta Jonaitienė",
+};
+
 const HOME_BANNERS = {
   visitor: {
     line: "Net mažiausia investicija atsiperka.",
@@ -510,7 +526,7 @@ const AUDIT = [
   { time: "2026-12-05 13:40", admin: "Tomas Petrauskas", action: "Panaikino kuponą", object: "kuponas", target: "4LP8-ZR6C-DVRN", targetHref: "coupons.html?q=4LP8-ZR6C-DVRN", from: "Galioja", to: "Panaikintas", reason: "Kodas paskelbtas viešai socialiniame tinkle" },
   { time: "2026-12-04 15:02", admin: "Rūta Jonaitienė", action: "Pakeitė pradinio puslapio tvarką", object: "pradinis", target: "AGATA grojaraščiai", targetHref: "homepage.html", from: "Saulė visu garsu, Cukrus ausims, …", to: "Cukrus ausims, Saulė visu garsu, …", reason: null },
   { time: "2026-12-02 10:20", admin: "Rūta Jonaitienė", action: "Sukūrė kuponą", object: "kuponas", target: "8QH2-TR4M-J6WC", targetHref: "coupons.html?q=8QH2-TR4M-J6WC", from: null, to: "1 kodas × 1 panaudojimas, 183 d., panaudoti 2026-12-02–2027-01-31", reason: "Kalėdinis konkursas su LRT Klasika – laimėtoja" },
-  { time: "2026-12-01 09:31", admin: "Rūta Jonaitienė", action: "Pažymėjo mokėjimą grąžintu", object: "mokejimas", target: "PSR-58299310 · monika.jank@example.lt", targetHref: "user.html?id=u1013", from: "Apmokėta", to: "Grąžinta 4,99 €", reason: "Dvigubas mokėjimas – grąžinta Paysera savitarnoje" },
+  { time: "2026-12-01 09:31", admin: "Rūta Jonaitienė", action: "Pažymėjo mokėjimą grąžintu", object: "mokejimas", target: "MOK-58299310 · monika.jank@example.lt", targetHref: "user.html?id=u1013", from: "Apmokėta", to: "Grąžinta 4,99 €", reason: "Dvigubas mokėjimas – grąžinta mokėjimų sistemos savitarnoje" },
   { time: "2026-11-30 12:00", admin: "Tomas Petrauskas", action: "Suteikė Klausytojo PRO rolę", object: "naudotojas", target: "m.rimkus@radijas-zip.lt", targetHref: "user.html?id=u1002", from: "Klausytojas", to: "Klausytojas PRO", reason: "Radijo stotis „ZIP FM“, AGATA sutartis Nr. 2026/118" },
   { time: "2026-11-30 11:58", admin: "Tomas Petrauskas", action: "Pakeitė nustatymą", object: "nustatymai", target: "Parsisiuntimų riba per valandą", targetHref: "settings.html", from: "50", to: "100", reason: "AGATA sprendimas po susitikimo su radijo stotimis" },
   { time: "2026-11-20 16:44", admin: "Rūta Jonaitienė", action: "Anonimizavo paskyrą", object: "naudotojas", target: "Buvęs naudotojas (u1018)", targetHref: "user.html?id=u1018", from: "v***@example.lt", to: "anonimizuota-7f3a@pakartot.lt", reason: "Naudotojo prašymas el. paštu 2026-11-18 (BDAR 17 str.)" },

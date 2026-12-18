@@ -34,6 +34,17 @@
   <div data-shell="tabbar"></div>
   <div data-shell="paywall"></div>
 </div>
+<div class="modal-overlay" id="modal-lyrics" inert aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lyrics-title">
+    <div class="modal-head">
+      <h2 class="modal-title" id="lyrics-title">Dainos žodžiai</h2>
+      <button class="btn-icon btn-sm" type="button" data-close-modal aria-label="Uždaryti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <p id="lyrics-body" style="white-space:pre-line;line-height:1.7;max-height:60vh;overflow-y:auto;margin:0"></p>
+    </div>
+  </div>
+</div>
 <script src="assets/pakartot-data.js?v=53"></script>
 <script src="assets/shell.js?v=53"></script>
 <script src="assets/app.js?v=53"></script>
@@ -52,6 +63,16 @@
   const $ = (id) => document.getElementById(id);
   document.title = `${T.title} — ${AL.artist} — Pakartot.lt`;
 
+  /* 2026-12-17: ISRC shown on the song. Real codes come from mano.agata.lt;
+     the prototype makes a stable one (CC-XXX-YY-NNNNN) from the album and title */
+  const hash = (str) => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const h = hash(AL.id + T.title);
+  const isrc = T.isrc || `LT-${(h % 46656).toString(36).toUpperCase().padStart(3, "A")}-${String(AL.year || 2024).slice(-2)}-${String(h % 100000).padStart(5, "0")}`;
+  /* lyrics, when mano.agata.lt has them; the prototype pretends every other song does */
+  const lyrics = T.lyrics || (idx % 2 === 0 ? [
+    "Čia bus dainos žodžiai,", "kai juos atsiųs Mano AGATA.", "", "Antras posmas –", "eilutė po eilutės,", "kaip pateikė atlikėjas.",
+  ].join("\n") : null);
+
   /* right-clicking the header opens the same song menu as a track row (app.js) */
   Object.assign($("song-head").dataset, { track: T.title, artist: AL.artist, cover: AL.cover || "", dur: T.dur || "", album: AL.id });
   $("song-head").innerHTML = `
@@ -62,10 +83,12 @@
       <a class="am-album-artist" href="artist.html?id=${AL.artistId}">${AL.artist}</a>
       <div class="am-album-meta">
         <a class="am-meta-link" href="album.html?id=${AL.id}">${AL.title}</a>${[AL.type, AL.year, T.dur].filter(Boolean).map((v) => ` · ${v}`).join("")}
+        · <span title="Tarptautinis įrašo kodas">ISRC <span style="font-variant-numeric:tabular-nums">${isrc}</span></span>
       </div>
       <div class="am-album-actions">
         <button class="btn btn-white js-play-context" data-track="${T.title}" data-artist="${AL.artist}" data-cover="${AL.cover || ""}">${ICON.play} Groti</button>
         <button class="am-icon-btn btn-download js-download-track" data-track="${T.title}" aria-label="Atsisiųsti originaliu formatu (tik kompiuteryje)" title="Atsisiųsti originaliu formatu">${ICON.dl}</button>
+        ${lyrics ? `<button class="btn btn-secondary" type="button" data-open-modal="modal-lyrics">Dainos žodžiai</button>` : ""}
         <button class="am-icon-btn js-more" aria-haspopup="menu" aria-expanded="false" aria-label="Daugiau veiksmų" title="Daugiau"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       </div>
     </div>`;
@@ -89,8 +112,9 @@
   const rows = credits ? Object.entries(credits).filter(([, ps]) => ps.length) : [];
   $("song-credits").innerHTML = rows.length ? `
     <h2 class="am-h2">Autoriai</h2>
-    <div class="am-info-people">${rows.map(([role, ps]) => ps.map((p) => chip(p, role)).join("")).join("")}</div>
-    ${T.lyrics ? `<button type="button" class="btn btn-secondary btn-sm" style="margin-top:12px" data-open-modal="modal-lyrics">Dainos žodžiai</button>` : ""}` : "";
+    <div class="am-info-people">${rows.map(([role, ps]) => ps.map((p) => chip(p, role)).join("")).join("")}</div>` : "";
+  $("lyrics-title").textContent = `${T.title} – dainos žodžiai`;
+  $("lyrics-body").textContent = lyrics || "";
   if (!rows.length) $("song-credits").remove();
 
   /* the rest of the release, current song highlighted */
